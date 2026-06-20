@@ -1,1 +1,27 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@media print {
+  html, body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    background-image: none !important;
+  }
+  
+  /* Page break rules for pristine printing layout */
+  .print-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+  
+  .print-avoid-break {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  
+  /* Force dark-themed SVG path strokes to remain dark and high contrast on white paper */
+  svg text {
+    fill: #0f172a !important;
+  }
+}
+

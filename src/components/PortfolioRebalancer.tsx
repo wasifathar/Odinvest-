@@ -57,7 +57,7 @@ export default function PortfolioRebalancer({
   // Simulated Tactical Execution logs stored persistently
   const [executionLogs, setExecutionLogs] = useState<any[]>(() => {
     try {
-      const saved = localStorage.getItem("quantstudy_rebalance_logs");
+      const saved = localStorage.getItem("odinvest_rebalance_logs");
       if (saved) return JSON.parse(saved);
     } catch (e) {
       console.error(e);
@@ -278,7 +278,7 @@ export default function PortfolioRebalancer({
 
     setExecutionLogs((prev) => {
       const next = [newLog, ...prev].slice(0, 5);
-      localStorage.setItem("quantstudy_rebalance_logs", JSON.stringify(next));
+      localStorage.setItem("odinvest_rebalance_logs", JSON.stringify(next));
       return next;
     });
 
@@ -821,7 +821,7 @@ export default function PortfolioRebalancer({
                 <button
                   onClick={() => {
                     setExecutionLogs([]);
-                    localStorage.removeItem("quantstudy_rebalance_logs");
+                    localStorage.removeItem("odinvest_rebalance_logs");
                   }}
                   className="text-[9px] font-bold text-rose-400 hover:text-rose-300 uppercase font-mono tracking-wider bg-transparent shadow-none border-none p-0 cursor-pointer"
                 >

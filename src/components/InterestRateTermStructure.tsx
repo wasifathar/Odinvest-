@@ -245,6 +245,55 @@ export default function InterestRateTermStructure() {
     return { sse, rmse, rSquared };
   }, [marketPoints, modelType, beta0, beta1, beta2, beta3, tau1, tau2]);
 
+  // Analytical Bond Pricing and Sensitivity valuation model
+  const bondValuation = useMemo(() => {
+    const faceValue = 1000;
+    const maturity = Math.max(1, Math.round(customBondMaturity));
+    const coupon = customBondCoupon;
+    const couponPayment = (coupon / 100) * faceValue;
+
+    // 1. Discount payments under standard Base Curve
+    let basePrice = 0;
+    let baseWeightedYears = 0;
+    for (let t = 1; t <= maturity; t++) {
+      const yieldAtT = getCalculatedYield(t, beta0, beta1, beta2, beta3, tau1, tau2);
+      const discountFactor = 1 / Math.pow(1 + yieldAtT / 100, t);
+      const cashFlow = (t === maturity) ? (couponPayment + faceValue) : couponPayment;
+      const discountedCF = cashFlow * discountFactor;
+      basePrice += discountedCF;
+      baseWeightedYears += t * discountedCF;
+    }
+
+    // 2. Discount payments under shocked/stressed Curve
+    let shockedPrice = 0;
+    for (let t = 1; t <= maturity; t++) {
+      const yieldAtT = getCalculatedYield(t, beta0, beta1, beta2, beta3, tau1, tau2);
+      const shock = getShockAmount(t);
+      const shockedYield = Math.max(0.01, yieldAtT + shock);
+      const discountFactor = 1 / Math.pow(1 + shockedYield / 100, t);
+      const cashFlow = (t === maturity) ? (couponPayment + faceValue) : couponPayment;
+      shockedPrice += cashFlow * discountFactor;
+    }
+
+    // Macaulay and Modified Duration sensitivities
+    const macDuration = basePrice > 0 ? (baseWeightedYears / basePrice) : 0;
+    const terminalYield = getCalculatedYield(maturity, beta0, beta1, beta2, beta3, tau1, tau2) / 100;
+    const modDuration = macDuration / (1 + terminalYield);
+
+    // Percentage & absolute delta changes
+    const absChange = shockedPrice - basePrice;
+    const pctChange = basePrice > 0 ? (absChange / basePrice) * 100 : 0;
+
+    return {
+      basePrice,
+      shockedPrice,
+      absChange,
+      pctChange,
+      macDuration,
+      modDuration
+    };
+  }, [customBondMaturity, customBondCoupon, beta0, beta1, beta2, beta3, tau1, tau2, parallelShock, twistShock]);
+
   // 2. High Quality Curve Auto-Fitting Engine (Heuristic Solver)
   const runAutoFitSolver = () => {
     setIsFitting(true);
@@ -336,7 +385,8 @@ export default function InterestRateTermStructure() {
     const allRates = [
       ...marketPoints.map(p => p.marketYield), 
       ...continuousCurves.spots.map(c => c.yieldVal),
-      ...continuousCurves.forwards.map(c => c.yieldVal)
+      ...continuousCurves.forwards.map(c => c.yieldVal),
+      ...continuousCurves.shockedSpots.map(c => c.yieldVal)
     ];
     const minR = Math.max(0, Math.min(...allRates, 2) - 0.5);
     const maxR = Math.max(...allRates, 6.5) + 0.5;
@@ -351,10 +401,12 @@ export default function InterestRateTermStructure() {
   const svgPaths = useMemo(() => {
     const spotsPoly = continuousCurves.spots.map(pt => `${plotConfig.getX(pt.maturity).toFixed(1)},${plotConfig.getY(pt.yieldVal).toFixed(1)}`).join(" ");
     const forwardsPoly = continuousCurves.forwards.map(pt => `${plotConfig.getX(pt.maturity).toFixed(1)},${plotConfig.getY(pt.yieldVal).toFixed(1)}`).join(" ");
+    const shockedSpotsPoly = continuousCurves.shockedSpots.map(pt => `${plotConfig.getX(pt.maturity).toFixed(1)},${plotConfig.getY(pt.yieldVal).toFixed(1)}`).join(" ");
     
     return {
       spots: spotsPoly ? `M ${spotsPoly.replace(/,/g, " ").replace(/ /g, " L ")}` : "",
-      forwards: forwardsPoly ? `M ${forwardsPoly.replace(/,/g, " ").replace(/ /g, " L ")}` : ""
+      forwards: forwardsPoly ? `M ${forwardsPoly.replace(/,/g, " ").replace(/ /g, " L ")}` : "",
+      shockedSpots: shockedSpotsPoly ? `M ${shockedSpotsPoly.replace(/,/g, " ").replace(/ /g, " L ")}` : ""
     };
   }, [continuousCurves, plotConfig]);
 
@@ -577,6 +629,19 @@ export default function InterestRateTermStructure() {
                   />
                 )}
 
+                {/* Shocked Spot zero-yield Curve */}
+                {["spot", "both"].includes(chartMode) && (parallelShock !== 0 || twistShock !== 0) && svgPaths.shockedSpots && (
+                  <path
+                    d={svgPaths.shockedSpots}
+                    fill="none"
+                    stroke="#f43f5e"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeDasharray="4 2"
+                    className="transition-all duration-300 ease-out"
+                  />
+                )}
+
                 {/* 3. Discrete Spot Yield points indicators from actual Treasuries */}
                 {marketPoints.map((point, index) => {
                   const x = plotConfig.getX(point.maturity);
@@ -643,6 +708,12 @@ export default function InterestRateTermStructure() {
                   <span className="w-2.5 h-[2px] bg-cyan-400 stroke-dasharray block" style={{ borderBottom: "1px dashed #22d3ee" }} />
                   <span className="text-white/60">Implied Instantaneous Forward</span>
                 </div>
+                {(parallelShock !== 0 || twistShock !== 0) && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-2.5 h-[2px] bg-rose-500 block" style={{ borderBottom: "1.5px dashed #f43f5e" }} />
+                    <span className="text-rose-400 font-bold">Shocked Spot Yield</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full border border-yellow-500 bg-black block" />
                   <span className="text-white/60">Market Treasury rates</span>
@@ -853,6 +924,176 @@ export default function InterestRateTermStructure() {
                   />
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Stressed Yield & Risk Shock Simulator Panel */}
+          <div className="bg-white/[0.01] border border-white/5 rounded-xl p-4.5 space-y-4" style={{ contentVisibility: "auto" }} id="stress-test-yield-shock-card">
+            <div className="flex items-center justify-between border-b border-white/5 pb-2">
+              <span className="text-[10px] uppercase font-mono font-extrabold text-rose-500 tracking-wider block">
+                Stress Test &amp; Shift Simulator
+              </span>
+              {(parallelShock !== 0 || twistShock !== 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setParallelShock(0);
+                    setTwistShock(0);
+                  }}
+                  className="text-[9px] text-rose-400 font-mono hover:text-white bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded transition cursor-pointer"
+                >
+                  Reset Shock
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {/* Parallel Shift Slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono">
+                  <span className="text-white/40">Parallel Rate Shift:</span>
+                  <span className={`font-bold ${parallelShock > 0 ? "text-rose-400" : parallelShock < 0 ? "text-emerald-400" : "text-white/60"}`}>
+                    {parallelShock > 0 ? "+" : ""}{parallelShock} bps ({ (parallelShock/100).toFixed(2) }%)
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="-300"
+                  max="300"
+                  step="5"
+                  value={parallelShock}
+                  onChange={(e) => setParallelShock(parseInt(e.target.value))}
+                  className="w-full accent-rose-500 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Angle/Twist Steepener Slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono">
+                  <span className="text-white/40">Curve Twist rotation (5Y Pivot):</span>
+                  <span className={`font-bold ${twistShock > 0 ? "text-amber-400" : twistShock < 0 ? "text-cyan-400" : "text-white/60"}`}>
+                    {twistShock > 0 ? "Steepener " : twistShock < 0 ? "Flattener " : ""}{twistShock > 0 ? "+" : ""}{twistShock} bps
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="-300"
+                  max="300"
+                  step="5"
+                  value={twistShock}
+                  onChange={(e) => setTwistShock(parseInt(e.target.value))}
+                  className="w-full accent-rose-500 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer"
+                />
+                <p className="text-[8.5px] text-white/35 font-normal leading-normal">
+                  Pivots at the 5-year duration point. Rotates &amp; flexes long maturities relative to the short end.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Custom Bond Pricing & Pricing Impact Panel */}
+          <div className="bg-[#0b0b0b] border border-white/5 rounded-xl p-4.5 space-y-4 relative overflow-hidden" id="bond-valuation-simulation-card">
+            {/* Soft background glow if shocked */}
+            {(parallelShock !== 0 || twistShock !== 0) && (
+              <div className="absolute inset-0 bg-rose-500/[0.02] pointer-events-none" />
+            )}
+            
+            <div className="flex items-center gap-1.5 justify-between border-b border-white/5 pb-2">
+              <span className="text-[10px] uppercase font-mono font-extrabold text-[#22d3ee] tracking-wider block">
+                Bond Pricing Model Sensitivity
+              </span>
+              <span className="p-0.5 px-1.5 bg-cyan-500/10 text-cyan-400 text-[8.5px] font-extrabold font-mono tracking-wider rounded uppercase">
+                Valuation Engine
+              </span>
+            </div>
+
+            <div className="space-y-3.5">
+              {/* Maturity years slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono">
+                  <span className="text-white/40">Bond maturity term:</span>
+                  <span className="text-[#22d3ee] font-bold">{customBondMaturity} Years</span>
+                </div>
+                <input
+                  type="range"
+                  min="1"
+                  max="30"
+                  step="1"
+                  value={customBondMaturity}
+                  onChange={(e) => setCustomBondMaturity(parseInt(e.target.value))}
+                  className="w-full accent-cyan-400 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Coupon Rate slider */}
+              <div className="space-y-1">
+                <div className="flex justify-between text-[10px] font-mono">
+                  <span className="text-white/40">Annual coupon rate ($1,000 Face):</span>
+                  <span className="text-[#22d3ee] font-bold">{customBondCoupon.toFixed(2)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="15.0"
+                  step="0.25"
+                  value={customBondCoupon}
+                  onChange={(e) => setCustomBondCoupon(parseFloat(e.target.value))}
+                  className="w-full accent-cyan-400 h-1 bg-white/10 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+
+              {/* Valuation Dashboard Grid */}
+              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
+                <div className="bg-black/30 p-2.5 rounded-lg border border-white/5 space-y-1 text-center">
+                  <span className="text-[8.5px] uppercase font-mono text-white/35 block">Baseline Price</span>
+                  <span className="text-sm font-extrabold text-white font-mono block">
+                    ${bondValuation.basePrice.toFixed(2)}
+                  </span>
+                  <span className="text-[8px] text-white/30 block">At fitted spot yields</span>
+                </div>
+
+                <div className={`p-2.5 rounded-lg border text-center space-y-1 transition duration-300 ${
+                  parallelShock === 0 && twistShock === 0 
+                  ? "bg-black/30 border-white/5" 
+                  : "bg-rose-500/5 border-rose-500/20"
+                }`}>
+                  <span className="text-[8.5px] uppercase font-mono text-white/35 block">Stressed Price</span>
+                  <span className={`text-sm font-extrabold font-mono block transition-colors duration-300 ${
+                     bondValuation.absChange < -0.01 ? "text-rose-400 animate-pulse" : bondValuation.absChange > 0.01 ? "text-emerald-400 animate-pulse" : "text-white"
+                  }`}>
+                    ${bondValuation.shockedPrice.toFixed(2)}
+                  </span>
+                  <span className="text-[8px] text-white/30 block">Under applied shock</span>
+                </div>
+              </div>
+
+              {/* Pricing Delta Block */}
+              {(parallelShock !== 0 || twistShock !== 0) && (
+                <div className={`p-2 rounded-lg border text-center font-mono space-y-1 transition duration-300 ${
+                  bondValuation.absChange < 0 
+                  ? "bg-rose-500/10 border-rose-500/20 text-rose-300" 
+                  : "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                }`}>
+                  <div className="text-[9px] uppercase text-white/40">Indured Valuation Impact</div>
+                  <div className="text-xs font-extrabold flex items-center justify-center gap-1.5">
+                    {bondValuation.absChange < 0 ? "↓" : "↑"} 
+                    {bondValuation.absChange < 0 ? "-" : "+"}${Math.abs(bondValuation.absChange).toFixed(2)} 
+                    ({bondValuation.pctChange < 0 ? "" : "+"}{bondValuation.pctChange.toFixed(2)}%)
+                  </div>
+                </div>
+              )}
+
+              {/* Sensitivities parameters (Duration / Convexity approximations) */}
+              <div className="bg-black/40 p-3 rounded-lg border border-white/5 grid grid-cols-2 gap-2 text-center text-xs font-mono">
+                <div className="space-y-0.5 border-r border-white/5 pr-2">
+                  <span className="text-[8px] uppercase text-white/35 block">Macaulay Duration</span>
+                  <span className="text-[#22d3ee] font-bold text-[11px] block">{bondValuation.macDuration.toFixed(2)}y</span>
+                </div>
+                <div className="space-y-0.5 pl-2">
+                  <span className="text-[8px] uppercase text-white/35 block">Modified Duration</span>
+                  <span className="text-[#22d3ee] font-bold text-[11px] block">{bondValuation.modDuration.toFixed(2)}y</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

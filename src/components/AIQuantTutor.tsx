@@ -5,6 +5,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { Send, Loader2, BookOpen, Terminal, Sparkles, HelpCircle, AlertCircle } from "lucide-react";
+import { MathTextRenderer } from "./MathRenderer";
 
 interface ChatMessage {
   role: "user" | "model";
@@ -15,7 +16,7 @@ export default function AIQuantTutor() {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "model",
-      text: "Hello! I am your AI Quant Tutor. I can help you with Stochastic Calculus (Itô's Lemma, Brownian motion differentials), Derivatives Pricing (replication proofs, Monte Carlo, FDM matrices), Volatility Forecasting (ARCH/GARCH), Risk Management thresholds (VaR/CVaR), and full interviewer-style code implementations in Python or C++. What quantitative problem shall we work through?"
+      text: "Hello! I am your ODINVEST Advisor. I can help you with Stochastic Calculus (Itô's Lemma, Brownian motion differentials), Derivatives Pricing (replication proofs, Monte Carlo, FDM matrices), Volatility Forecasting (ARCH/GARCH), Risk Management thresholds (VaR/CVaR), and full quantitative code implementations in Python or C++. What pricing or risk question shall we analyze today?"
     }
   ]);
   const [userInput, setUserInput] = useState("");
@@ -73,7 +74,7 @@ export default function AIQuantTutor() {
       setMessages(prev => [...prev, { role: "model", text: data.text }]);
     } catch (err: any) {
       console.error(err);
-      setErrorText(err.message || "Failed to communicate with the tutor. Is the Gemini API Key active?");
+      setErrorText(err.message || "Failed to communicate with the advisor. Is the system API Key active?");
     } finally {
       setIsLoading(false);
     }
@@ -119,7 +120,7 @@ export default function AIQuantTutor() {
             Full-Stack Safety:
           </p>
           <p className="text-white/40 leading-normal">
-            This module routes conversations via a secure Express pathway to Google Gemini API servers. Your API secret keys remain confidential and are never sent to client browsers.
+            This module routes request parameters via a secure Express pathway to our dedicated analytical servers. All workspace configurations remain completely confidential and are never sent to client browsers.
           </p>
         </div>
       </div>
@@ -132,7 +133,7 @@ export default function AIQuantTutor() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
             <span className="text-xs font-semibold text-white/70">Active Coaching Thread</span>
           </div>
-          <span className="text-[10px] text-white/30 font-mono">Model: Gemini 3.5 Flash</span>
+          <span className="text-[10px] text-white/30 font-mono">Engine: ODINVEST Core v3.5</span>
         </div>
 
         {/* Chat Messages flow */}
@@ -152,16 +153,16 @@ export default function AIQuantTutor() {
                     ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" 
                     : "bg-cyan-500/10 border-cyan-500/20 text-cyan-400"
                 }`}>
-                  {isModel ? "T" : "U"}
+                  {isModel ? "A" : "U"}
                 </div>
 
                 {/* Message Balloon */}
-                <div className={`p-4 rounded-xl border text-xs text-white/95 font-sans space-y-2 overflow-x-auto ${
+                <div className={`p-4 rounded-xl border text-xs text-white/95 font-sans space-y-2 overflow-x-auto max-w-full ${
                   isModel 
-                    ? "bg-[#050505]/70 border-white/5 rounded-tl-none whitespace-pre-line" 
-                    : "bg-[#050505] border-white/10 rounded-tr-none whitespace-pre-wrap"
+                    ? "bg-[#050505]/70 border-white/5 rounded-tl-none" 
+                    : "bg-[#050505] border-white/10 rounded-tr-none"
                 }`}>
-                  {msg.text}
+                  <MathTextRenderer text={msg.text} />
                 </div>
               </div>
             );
@@ -171,7 +172,7 @@ export default function AIQuantTutor() {
           {isLoading && (
             <div className="flex gap-3 max-w-[85%] self-start mr-auto">
               <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/10 flex items-center justify-center font-bold text-xs flex-shrink-0 animate-pulse text-emerald-400">
-                T
+                A
               </div>
               <div className="p-4 rounded-xl border bg-[#050505]/70 border-white/5 rounded-tl-none flex items-center gap-2 text-white/40 text-xs font-sans">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />

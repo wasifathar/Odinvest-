@@ -1,6 +1,6 @@
 {
-  "name": "Quant Finance Study Suite",
-  "description": "An interactive study suite for quantitative finance students featuring Black-Scholes Greeks calculators, Monte Carlo path simulators, portfolio analyzers, stochastic calculus references, and an AI Quant Tutor.",
+  "name": "ODINVEST",
+  "description": "An empirical quantitative workspace and financial modeling suite featuring Black-Scholes Greeks calculators, Monte Carlo path simulators, and Markowitz portfolio optimization solvers.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

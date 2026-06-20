@@ -12,7 +12,7 @@ function getGeminiClient() {
   if (!aiClient) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      throw new Error("GEMINI_API_KEY is not defined. Please add your Gemini API Key in the Secrets panel in Google AI Studio.");
+      throw new Error("System API Key is not defined. Please add the required credential in the secrets configuration panel.");
     }
     aiClient = new GoogleGenAI({
       apiKey: apiKey,
@@ -192,7 +192,7 @@ async function startServer() {
 
     // Default neutral to slight greed fallback matching recent stable indexes
     res.json({
-      provider: "QuantStudy Index Proxy (Fallback)",
+      provider: "ODINVEST Index Proxy (Fallback)",
       value: 62,
       classification: "Greed",
       timestamp: new Date().toISOString()
@@ -203,7 +203,11 @@ async function startServer() {
   app.get("/api/portfolio-backtest", async (req: express.Request, res: express.Response) => {
     const tickersStr = req.query.tickers;
     const weightsStr = req.query.weights;
-    const rangeStr = (req.query.range || "1y").toString().trim();
+    const rawRange = (req.query.range || "1y").toString().trim().toLowerCase();
+
+    // Safety constraint: Whitelist allowable ranges to prevent injection/abuse
+    const allowedRanges = ["1mo", "3mo", "6mo", "1y", "2y", "5y", "max"];
+    const rangeStr = allowedRanges.includes(rawRange) ? rawRange : "1y";
 
     if (!tickersStr || typeof tickersStr !== "string") {
       res.status(400).json({ error: "Tickers list is required." });
@@ -211,6 +215,13 @@ async function startServer() {
     }
 
     const tickers = tickersStr.split(",").map(t => t.trim().toUpperCase()).filter(Boolean);
+
+    // Security check: Limit ticker request list length to prevent slow outbound processing
+    if (tickers.length > 20) {
+      res.status(400).json({ error: "Tickers list is limited to 20 assets for protection." });
+      return;
+    }
+
     const weightsStrClean = typeof weightsStr === "string" ? weightsStr : "";
     let weights = weightsStrClean ? weightsStrClean.split(",").map(w => parseFloat(w)) : [];
 
@@ -660,7 +671,7 @@ async function startServer() {
     }
   });
 
-  // Quant Tutor Chat Endpoint using server-side Gemini API
+  // Analytical Desk Chat Endpoint using server-side computational engine
   app.post("/api/quant-tutor", async (req: express.Request, res: express.Response) => {
     try {
       const { prompt, history } = req.body;
@@ -672,12 +683,12 @@ async function startServer() {
 
       const ai = getGeminiClient();
 
-      // Transform incoming history into the form expected by the @google/genai chats or multi-turn SDK
-      // We will initialize a chat session
+      // Transform incoming history into the form expected by the multi-turn SDK
+      // We will initialize a session
       const chat = ai.chats.create({
         model: "gemini-3.5-flash",
         config: {
-          systemInstruction: "You are a quantitative finance tutor representing a world-class quant firm. You possess expertise in stochastic calculus, quantitative research, derivative pricing, mechanical trading systems, portfolio optimization (Modern Portfolio Theory, Black-Litterman), and machine learning in finance. You write highly accurate Python and C++ implementations of pricing equations (e.g. Finite Difference, Crank-Nicolson, Monte Carlo, Black-Scholes), explain mathematical ideas cleanly with LaTeX or Markdown notation, and guide students step-by-step through their quantitative interview and career preparation.",
+          systemInstruction: "You are ODINVEST Advisor, an elite quantitative analyst representing a world-class quantitative investment firm. You possess expertise in stochastic calculus, quantitative research, derivative pricing, mechanical trading systems, portfolio optimization (Modern Portfolio Theory, Black-Litterman), and machine learning in finance. You write highly accurate Python and C++ implementations of pricing equations (e.g. Finite Difference, Crank-Nicolson, Monte Carlo, Black-Scholes), explain mathematical ideas cleanly with LaTeX or Markdown notation, and guide users step-by-step through their quantitative analysis and professional setups.",
           temperature: 0.7,
         },
         // Populate chat history
@@ -692,9 +703,9 @@ async function startServer() {
 
       res.json({ text: responseText });
     } catch (error: any) {
-      console.error("Gemini API Error:", error);
+      console.error("Engine API Error:", error);
       res.status(500).json({
-        error: error.message || "An unexpected error occurred while communicating with Gemini."
+        error: error.message || "An unexpected error occurred while communicating with the analytical core."
       });
     }
   });

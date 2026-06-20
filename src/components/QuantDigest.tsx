@@ -183,7 +183,7 @@ export default function QuantDigest() {
               <CheckCircle className="w-3 h-3 text-emerald-400 animate-pulse" />
               {isFallback ? "PROXIED (FALLBACK)" : "COGNITIVE SEARCH LIVE"}
             </span>
-            <span>MODEL: GEMINI-3.5</span>
+            <span>ENGINE: ODINVEST CORE</span>
           </div>
         </>
       )}

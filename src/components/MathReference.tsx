@@ -7,6 +7,7 @@ import { useState, useMemo } from "react";
 import { FormulaReference } from "../types";
 import { BookOpen, Copy, Check, Terminal, CheckCircle2, Circle, Search, X, Sparkles, HelpCircle, AlertCircle, Loader2, Calculator } from "lucide-react";
 import GammaScalpingSimulator from "./GammaScalpingSimulator";
+import { MathFormula, MathTextRenderer } from "./MathRenderer";
 
 interface SdePreset {
   name: string;
@@ -402,7 +403,7 @@ Structure your response into beautiful structured sections using clear headers:
       setCalculusResult(data.text || "No derivative solution details generated.");
     } catch (err: any) {
       console.error(err);
-      setCalculusError(err.message || "Failed to establish communication with the AI tutor. Please check if the GEMINI_API_KEY is active in the Secrets panel.");
+      setCalculusError(err.message || "Failed to establish communication with the Odinvest Advisor. Please check if the required API credential key is active in the Secrets panel.");
     } finally {
       setIsCalculusSolving(false);
     }
@@ -484,7 +485,7 @@ Structure your response into beautiful structured sections using clear headers:
       setSolverResult(data.text || "No response details generated.");
     } catch (err: any) {
       console.error(err);
-      setSolverError(err.message || "Failed to establish communication with the AI tutor. Please check if the GEMINI_API_KEY is active in the Secrets panel.");
+      setSolverError(err.message || "Failed to establish communication with the Odinvest Advisor. Please check if the required API credential key is active in the Secrets panel.");
     } finally {
       setIsSolving(false);
     }
@@ -847,7 +848,7 @@ Structure your response into beautiful structured sections using clear headers:
             </div>
 
             <p className="text-xs text-white/40 leading-relaxed font-sans">
-              Enter specialized Stochastic Differential Equations (SDEs) below to unleash the AI Quant Tutor. It will formulate full analytical integration proofs, derive statistical expectancy path trajectories, and write robust Python numerical simulation matrices.
+              Enter specialized Stochastic Differential Equations (SDEs) below to unleash the Odinvest Analytical Advisor. It will formulate full analytical integration proofs, derive statistical expectancy path trajectories, and write robust Python numerical simulation matrices.
             </p>
 
             {/* Input System */}
@@ -893,7 +894,7 @@ Structure your response into beautiful structured sections using clear headers:
                   ) : (
                     <>
                       <Sparkles className="w-3.5 h-3.5" />
-                      <span>SOLVE WITH AI TUTOR</span>
+                      <span>SOLVE WITH ANALYTICAL ADVISOR</span>
                     </>
                   )}
                 </button>
@@ -920,7 +921,7 @@ Structure your response into beautiful structured sections using clear headers:
                 <div className="space-y-1.5 max-w-sm">
                   <h4 className="text-xs font-semibold text-white/80 font-mono tracking-wide">Executing Stochastic Solver</h4>
                   <p className="text-[11px] text-white/40 leading-relaxed animate-pulse">
-                    The AI Quant Tutor is formulating Itô calculus integrals, taking conditional expectation paths, and verifying asymptotic variance bounds...
+                    The Odinvest Advisor is formulating Itô calculus integrals, taking conditional expectation paths, and verifying asymptotic variance bounds...
                   </p>
                 </div>
               </div>
@@ -941,8 +942,8 @@ Structure your response into beautiful structured sections using clear headers:
                   </button>
                 </div>
                 {/* Solved text block */}
-                <div className="p-5 font-mono text-[11px] leading-relaxed text-white/80 space-y-4 whitespace-pre-wrap max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                  {solverResult}
+                <div className="p-5 bg-black/30 border-t border-white/5 text-[11px] leading-relaxed max-h-[520px] overflow-y-auto pr-2 custom-scrollbar">
+                  <MathTextRenderer text={solverResult} />
                 </div>
               </div>
             ) : (
@@ -1077,7 +1078,7 @@ Structure your response into beautiful structured sections using clear headers:
                 <div className="space-y-1.5 max-w-sm">
                   <h4 className="text-xs font-semibold text-white/80 font-mono tracking-wide">Executing Symbolic Differentiation</h4>
                   <p className="text-[11px] text-white/40 leading-relaxed animate-pulse">
-                    The AI Quant Tutor is formulating partial derivatives, evaluating chain rule steps, isolating differentials, and structuring Python finite difference matrices...
+                    The Odinvest Advisor is formulating partial derivatives, evaluating chain rule steps, isolating differentials, and structuring Python finite difference matrices...
                   </p>
                 </div>
               </div>
@@ -1098,8 +1099,8 @@ Structure your response into beautiful structured sections using clear headers:
                   </button>
                 </div>
                 {/* Solved text block */}
-                <div className="p-5 font-mono text-[11px] leading-relaxed text-white/80 space-y-4 whitespace-pre-wrap max-h-[500px] overflow-y-auto pr-2 custom-scrollbar">
-                  {calculusResult}
+                <div className="p-5 bg-black/30 border-t border-white/5 text-[11px] leading-relaxed max-h-[520px] overflow-y-auto pr-2 custom-scrollbar">
+                  <MathTextRenderer text={calculusResult} />
                 </div>
               </div>
             ) : (
@@ -1154,10 +1155,10 @@ Structure your response into beautiful structured sections using clear headers:
             </div>
 
             {/* Equation rendering block */}
-            <div className="bg-[#050505] border border-white/10 py-6 px-4 rounded-xl flex items-center justify-center text-center relative overflow-hidden">
-              <div className="absolute top-1 right-2 text-[8px] font-mono text-white/20">EQUATION</div>
-              <div className="font-mono text-xs md:text-sm text-emerald-400 overflow-x-auto max-w-full px-2 py-1 leading-relaxed">
-                {activeFormula.latexFormula}
+            <div className="bg-[#050505] border border-white/10 py-6 px-4 rounded-xl flex items-center justify-center text-center relative overflow-hidden min-h-[90px]">
+              <div className="absolute top-1 right-2 text-[8px] font-mono text-white/20">TYPESET EQUATION</div>
+              <div className="overflow-x-auto max-w-full py-1">
+                <MathFormula math={activeFormula.latexFormula} block={true} className="text-xs md:text-sm text-emerald-300 font-medium font-sans" />
               </div>
             </div>
 
@@ -1177,7 +1178,7 @@ Structure your response into beautiful structured sections using clear headers:
                   &ldquo;{activeFormula.exampleProblem}&rdquo;
                 </p>
                 <div className="text-[10px] text-white/30 leading-relaxed pt-1.5 border-t border-white/5 font-sans">
-                  💡 <span className="font-bold text-white/50">Tutor Lead:</span> Try loading our AI Tutor in the chat panel with this precise problem pill! It will instantly map out step-by-step calculus integrations or portfolio lagrangians.
+                  💡 <span className="font-bold text-white/50">Advisor Tip:</span> Try loading our Advisor in the chat panel with this precise problem pill! It will instantly map out step-by-step calculus integrations or portfolio lagrangians.
                 </div>
               </div>
             </div>

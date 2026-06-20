@@ -470,7 +470,7 @@ export default function VolatilitySmileChart({ ticker }: VolatilitySmileChartPro
             <div className="bg-[#050505] p-3 border border-white/5 rounded-xl space-y-2.5">
               <span className="text-[10px] font-bold text-[#a855f7] uppercase tracking-wider font-mono flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Smile Physics Tutor
+                Smile Physics Advisor
               </span>
               <div className="text-[10px] font-sans leading-relaxed text-white/50 space-y-2">
                 <p>

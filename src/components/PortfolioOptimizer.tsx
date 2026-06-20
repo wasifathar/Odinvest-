@@ -17,6 +17,49 @@ import PortfolioStressTest from "./PortfolioStressTest";
 import WhatIfSimulator from "./WhatIfSimulator";
 import PortfolioPerformanceAttribution from "./PortfolioPerformanceAttribution";
 import PortfolioHeatmap from "./PortfolioHeatmap";
+import { Tooltip, FinancialDefinitions } from "./Tooltip";
+
+// Helper: Inverse standard normal cumulative distribution function
+export const normalInversePdf = (p: number): number => {
+  if (p <= 0.0001) return -4.0;
+  if (p >= 0.9999) return 4.0;
+  const c0 = 2.515517;
+  const c1 = 0.802853;
+  const c2 = 0.010328;
+  const d1 = 1.432788;
+  const d2 = 0.189269;
+  const d3 = 0.001308;
+  const q = p < 0.5 ? p : 1.0 - p;
+  const t = Math.sqrt(-2.0 * Math.log(q));
+  const num = c0 + c1 * t + c2 * t * t;
+  const den = 1.0 + d1 * t + d2 * t * t + d3 * t * t * t;
+  const xp = t - num / den;
+  return p < 0.5 ? -xp : xp;
+};
+
+// Helper: Standard Normal Probability Density Function
+export const normalPDFValue = (x: number): number => {
+  return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
+};
+
+// Helper to calculate daily/weekly/monthly/annual VaR & CVaR (percentage)
+export const calcVaRRate = (expectedReturn: number, volatility: number, alpha: number, days: number): { varRate: number; cvarRate: number } => {
+  const timeRatio = days / 252;
+  const scaledRet = expectedReturn * timeRatio;
+  const scaledVol = volatility * Math.sqrt(timeRatio);
+  const z = normalInversePdf(alpha);
+  
+  const varR = (z * scaledVol) - scaledRet;
+  
+  const pdfVal = normalPDFValue(z);
+  const denominator = 1 - alpha;
+  const cvarR = scaledVol * (pdfVal / denominator) - scaledRet;
+
+  return {
+    varRate: Math.max(0, varR * 100),
+    cvarRate: Math.max(0, cvarR * 100)
+  };
+};
 
 export default function PortfolioOptimizer() {
   // Preset Asset Configurations (enriched with real financial market proxy tickers)
@@ -254,53 +297,13 @@ export default function PortfolioOptimizer() {
 
   // Generates and downloads a highly styled PDF portfolio performance & downside risk report
   const handleExportPDF = () => {
+    window.print();
+    return;
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
       format: "a4"
     });
-
-    // Helper: Inverse standard normal cumulative distribution function
-    const normalInversePdf = (p: number): number => {
-      if (p <= 0.0001) return -4.0;
-      if (p >= 0.9999) return 4.0;
-      const c0 = 2.515517;
-      const c1 = 0.802853;
-      const c2 = 0.010328;
-      const d1 = 1.432788;
-      const d2 = 0.189269;
-      const d3 = 0.001308;
-      const q = p < 0.5 ? p : 1.0 - p;
-      const t = Math.sqrt(-2.0 * Math.log(q));
-      const num = c0 + c1 * t + c2 * t * t;
-      const den = 1.0 + d1 * t + d2 * t * t + d3 * t * t * t;
-      const xp = t - num / den;
-      return p < 0.5 ? -xp : xp;
-    };
-
-    // Helper: Standard Normal Probability Density Function
-    const normalPDFValue = (x: number): number => {
-      return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * x * x);
-    };
-
-    // Helper to calculate daily/weekly/monthly/annual VaR & CVaR (percentage)
-    const calcVaRRate = (expectedReturn: number, volatility: number, alpha: number, days: number): { varRate: number; cvarRate: number } => {
-      const timeRatio = days / 252;
-      const scaledRet = expectedReturn * timeRatio;
-      const scaledVol = volatility * Math.sqrt(timeRatio);
-      const z = normalInversePdf(alpha);
-      
-      const varR = (z * scaledVol) - scaledRet;
-      
-      const pdfVal = normalPDFValue(z);
-      const denominator = 1 - alpha;
-      const cvarR = scaledVol * (pdfVal / denominator) - scaledRet;
-
-      return {
-        varRate: Math.max(0, varR * 100),
-        cvarRate: Math.max(0, cvarR * 100)
-      };
-    };
 
     // PAGE 1: EXECUTIVE BRIEFING
     // ===========================
@@ -313,7 +316,7 @@ export default function PortfolioOptimizer() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(15);
     doc.setTextColor(255, 255, 255);
-    doc.text("QUANTSTUDY PORTFOLIO REPORT", 21, 23.5);
+    doc.text("ODINVEST PORTFOLIO REPORT", 21, 23.5);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -505,7 +508,7 @@ export default function PortfolioOptimizer() {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text("QuantStudy Academic Platform • Generated on 2026-06-19 • Page 1 of 2", 105, 285, { align: "center" });
+    doc.text("Odinvest Workspace • Generated on 2026-06-19 • Page 1 of 2", 105, 285, { align: "center" });
 
     // PAGE 2: DETAILED QUANTITATIVE ASSESSMENTS
     // ===========================================
@@ -518,7 +521,7 @@ export default function PortfolioOptimizer() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.setTextColor(255, 255, 255);
-    doc.text("QUANTSTUDY DETAILED QUANTITATIVE RISK & CORRELATION ASSESSMENTS", 105, 20.2, { align: "center" });
+    doc.text("ODINVEST DETAILED QUANTITATIVE RISK & CORRELATION ASSESSMENTS", 105, 20.2, { align: "center" });
 
     // Section 3: Downside Tail Risk
     y = 31;
@@ -700,10 +703,10 @@ export default function PortfolioOptimizer() {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(148, 163, 184);
-    doc.text("QuantStudy Academic Platform • Generated on 2026-06-19 • Page 2 of 2", 105, 285, { align: "center" });
+    doc.text("Odinvest Workspace • Generated on 2026-06-19 • Page 2 of 2", 105, 285, { align: "center" });
 
     // Save and download
-    doc.save("quantstudy_portfolio_report.pdf");
+    doc.save("odinvest_portfolio_report.pdf");
   };
 
   // SVG Coordinates Projection
@@ -754,7 +757,8 @@ export default function PortfolioOptimizer() {
   }, [mptData, chartProjection]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="mpt-portfolio-optimizer-root">
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:hidden" id="mpt-portfolio-optimizer-root">
       {/* Portfolio Optimizer Header Block with Actionable Download Report Button & Sentiment Widget */}
       <div className="lg:col-span-12 bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4" id="portfolio-optimizer-main-header">
         <div className="space-y-1">
@@ -966,27 +970,48 @@ export default function PortfolioOptimizer() {
       <div className="lg:col-span-6 space-y-6">
         {/* Core Portfolio Stats Summary */}
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1">
-            <span className="text-[10px] font-semibold text-white/30 uppercase tracking-widest block">Expected Return</span>
-            <div className="text-xl font-bold font-mono text-white">
-              {(currentStats.expectedReturn * 100).toFixed(2)}%
+          <Tooltip 
+            title="Expected Return" 
+            content="The weighted average of annualized historical and forecasted expected yields from the underlying asset allocations."
+            position="bottom"
+            className="w-full"
+          >
+            <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1 cursor-help hover:border-cyan-500/30 transition h-full min-h-[92px]">
+              <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest block">Expected Return</span>
+              <div className="text-xl font-bold font-mono text-white pt-1">
+                {(currentStats.expectedReturn * 100).toFixed(2)}%
+              </div>
             </div>
-          </div>
+          </Tooltip>
 
-          <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1">
-            <span className="text-[10px] font-semibold text-white/30 uppercase tracking-widest block">Combined Portfolio Vol</span>
-            <div className="text-xl font-bold font-mono text-cyan-400">
-              {(currentStats.volatility * 100).toFixed(2)}%
+          <Tooltip 
+            title="Combined Portfolio Vol" 
+            content="Standard deviation of the combined asset bundle. Demonstrates the diversification benefit: non-perfect correlation (< 1) pulls portfolio volatility lower than the weighted avg of independent assets."
+            position="bottom"
+            className="w-full"
+          >
+            <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1 cursor-help hover:border-cyan-500/30 transition h-full min-h-[92px]">
+              <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest block">Combined Portfolio Vol</span>
+              <div className="text-xl font-bold font-mono text-cyan-400 pt-1">
+                {(currentStats.volatility * 100).toFixed(2)}%
+              </div>
             </div>
-          </div>
+          </Tooltip>
 
-          <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1">
-            <span className="text-[10px] font-semibold text-white/30 uppercase tracking-widest block">Sharpe Ratio</span>
-            <div className="text-xl font-bold font-mono text-emerald-400">
-              {currentStats.sharpeRatio.toFixed(3)}
+          <Tooltip 
+            title={FinancialDefinitions.sharpeRatio.title} 
+            content={FinancialDefinitions.sharpeRatio.content} 
+            position="bottom"
+            className="w-full"
+          >
+            <div className="bg-[#0f0f0f] border border-white/10 p-4 rounded-xl text-center space-y-1 cursor-help hover:border-cyan-500/30 transition h-full min-h-[92px]">
+              <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest block">Sharpe Ratio</span>
+              <div className="text-xl font-bold font-mono text-emerald-400 pt-0.5">
+                {currentStats.sharpeRatio.toFixed(3)}
+              </div>
+              <span className="block text-[8px] text-white/30">rf=4.0% cash</span>
             </div>
-            <span className="block text-[8px] text-white/30">rf=4.0% cash</span>
-          </div>
+          </Tooltip>
         </div>
 
         {/* Markowitz Efficient Frontier Graph */}
@@ -1276,5 +1301,285 @@ export default function PortfolioOptimizer() {
         </div>
       </div>
     </div>
+
+    {/* ------------------ PRINT-ONLY COMPREHENSIVE REPORT ------------------ */}
+    <div className="hidden print:block bg-white text-slate-900 p-8 font-sans w-full max-w-4xl mx-auto leading-relaxed" id="portfolio-optimizer-print-report">
+      
+      {/* Header Title Section */}
+      <div className="border-b-4 border-slate-950 pb-4 mb-6">
+        <div className="flex justify-between items-end">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight uppercase text-slate-950">Odinvest Portfolio Analysis</h1>
+            <p className="text-sm font-semibold tracking-wider text-slate-500 mt-1">MODERN PORTFOLIO THEORY (MPT) OPTIMIZATION & TAIL RISK PROFILE</p>
+          </div>
+          <div className="text-right text-[10px] font-mono text-slate-500 font-bold self-end">
+            <div>REPORT ID: MPT-{Math.random().toString(36).substring(2, 8).toUpperCase()}</div>
+            <div>DATE: {new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Prepared Metadata Box */}
+      <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-200 p-4 rounded-lg mb-6">
+        <div>
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Prepared For:</span>
+          <span className="text-sm text-slate-800 font-semibold font-mono">wasifathar@gmail.com</span>
+        </div>
+        <div>
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Workspace ID:</span>
+          <span className="text-sm text-slate-800 font-mono font-semibold">fb896be8-70a4-40ec-834e-2812033241a5</span>
+        </div>
+        <div className="col-span-2 border-t border-slate-200 mt-2 pt-2">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Execution Context:</span>
+          <span className="text-xs text-slate-600">This audit report provides a quantitative summary of modern Markowitz portfolio optimization parameters, including historical standard deviations, correlation structures, efficient frontiers, and extreme value parametric downside risk profiles of the specified investment allocations.</span>
+        </div>
+      </div>
+
+      {/* Section 1: Portfolio Aggregates Comparative Performance */}
+      <div className="mb-8 print-avoid-break">
+        <h2 className="text-lg font-bold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">1. Strategic Performance Overview</h2>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700">
+              <th className="py-2 px-3">Performance Dimension</th>
+              <th className="py-2 px-3 text-right">Current Portfolio Mix</th>
+              <th className="py-2 px-3 text-right">MPT Optimal Mix (Max Sharpe)</th>
+              <th className="py-2 px-3 text-right">Relative Delta Difference</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Expected Annual Portfolio Return (μ)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">{(currentStats.expectedReturn * 100).toFixed(2)}%</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-blue-700">
+                {mptData.maxSharpePoint ? `${(mptData.maxSharpePoint.expectedReturn * 100).toFixed(2)}%` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {mptData.maxSharpePoint ? `${((mptData.maxSharpePoint.expectedReturn - currentStats.expectedReturn) * 100).toFixed(2)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Combined Portfolio Risk / Volatility (σ)</td>
+              <td className="py-2 px-3 text-right font-mono text-red-650">{(currentStats.volatility * 100).toFixed(2)}%</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-green-700">
+                {mptData.maxSharpePoint ? `${(mptData.maxSharpePoint.volatility * 100).toFixed(2)}%` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {mptData.maxSharpePoint ? `${((mptData.maxSharpePoint.volatility - currentStats.volatility) * 100).toFixed(2)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-850">Risk-Adjusted Efficiency (Sharpe Ratio)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">{currentStats.sharpeRatio.toFixed(3)}</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">
+                {mptData.maxSharpePoint ? mptData.maxSharpePoint.sharpeRatio.toFixed(3) : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono font-semibold">
+                {mptData.maxSharpePoint ? `+${(mptData.maxSharpePoint.sharpeRatio - currentStats.sharpeRatio).toFixed(3)}` : "N/A"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="text-[10px] italic text-slate-500 mt-2">*Computations are based on a cash-equivalent risk-free interest index reference rate of 4.0% annualized.</p>
+      </div>
+
+      {/* Section 2: Asset Allocation Details */}
+      <div className="mb-8 print-avoid-break">
+        <h2 className="text-lg font-bold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">2. Comparative Allocation Weights Table</h2>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700">
+              <th className="py-2 px-3">Asset Description</th>
+              <th className="py-2 px-3">Ticker Symbol</th>
+              <th className="py-2 px-3 text-right">Current Weight</th>
+              <th className="py-2 px-3 text-right">MPT Optimal Weight</th>
+              <th className="py-2 px-3 text-right">Expected Return</th>
+              <th className="py-2 px-3 text-right">Assoc. Volatility</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 text-slate-900">
+            {assets.map((asset, idx) => {
+              const currentW = normalizedAssets[idx]?.normalizedWeight || 0;
+              const optimizedW = mptData.maxSharpePoint?.weights
+                ? mptData.maxSharpePoint.weights[idx] * 100
+                : 0;
+              return (
+                <tr key={`print-row-${asset.id}`} className="hover:bg-slate-50">
+                  <td className="py-2 px-3 font-semibold text-slate-800">{asset.name}</td>
+                  <td className="py-2 px-3 font-mono font-bold text-slate-600">{asset.ticker || "N/A"}</td>
+                  <td className="py-2 px-3 text-right font-mono">{currentW.toFixed(1)}%</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold text-blue-700">{optimizedW.toFixed(1)}%</td>
+                  <td className="py-2 px-3 text-right font-mono">{(asset.expectedReturn * 100).toFixed(1)}%</td>
+                  <td className="py-2 px-3 text-right font-mono">{(asset.volatility * 100).toFixed(1)}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Section 3: Value-at-Risk Downside Metrics */}
+      <div className="mb-8 print-avoid-break">
+        <h2 className="text-lg font-bold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">3. Parametric Downside Tail Risk Analysis</h2>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700">
+              <th className="py-2 px-3">Horizon Frame</th>
+              <th className="py-2 px-3 text-right">Current VaR (95%)</th>
+              <th className="py-2 px-3 text-right">Current CVaR (95%)</th>
+              <th className="py-2 px-3 text-right font-bold text-blue-800">Optimal VaR (95%)</th>
+              <th className="py-2 px-3 text-right font-bold text-emerald-800">Optimal CVaR (95%)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 font-mono text-slate-900">
+            {[
+              { label: "1-Day Horizon (Daily)", days: 1 },
+              { label: "5-Day Horizon (Weekly)", days: 5 },
+              { label: "21-Day Horizon (Monthly)", days: 21 },
+              { label: "252-Day Horizon (Annual)", days: 252 },
+            ].map((hz, idx) => {
+              const curMetrics = calcVaRRate(currentStats.expectedReturn, currentStats.volatility, 0.95, hz.days);
+              const optStatsTemp = mptData.maxSharpePoint || currentStats;
+              const optMetrics = calcVaRRate(optStatsTemp.expectedReturn, optStatsTemp.volatility, 0.95, hz.days);
+              return (
+                <tr key={`print-var-hz-${idx}`}>
+                  <td className="py-2 px-3 text-left font-sans font-semibold text-slate-800">{hz.label}</td>
+                  <td className="py-2 px-3 text-right">{curMetrics.varRate.toFixed(2)}%</td>
+                  <td className="py-2 px-3 text-right text-red-650 font-bold">{curMetrics.cvarRate.toFixed(2)}%</td>
+                  <td className="py-2 px-3 text-right text-blue-700">{optMetrics.varRate.toFixed(2)}%</td>
+                  <td className="py-2 px-3 text-right text-emerald-700 font-bold">{optMetrics.cvarRate.toFixed(2)}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="text-[10px] italic text-slate-500 mt-2">*Note: Parametric Value-at-Risk (VaR) and Conditional CVaR represent expected downside losses on a standard normal Gaussian distribution curve, excluding leptokurtic black-swan modeling.</p>
+      </div>
+
+      {/* Section 4: Cross-Asset correlation Grid */}
+      <div className="mb-10 print-avoid-break print-page-break">
+        <h2 className="text-lg font-bold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">4. Asset covariance Correlation Grid</h2>
+        <table className="w-full text-center text-xs border-collapse font-sans">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700 text-center">
+              <th className="py-2 px-3 text-left">Asset Standard Class</th>
+              {assets.map((as) => (
+                <th key={`print-corr-head-${as.id}`} className="py-2 px-3 text-center">{as.ticker || as.name.split(" ")[0]}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 text-slate-900">
+            {assets.map((rowAsset) => (
+              <tr key={`print-corr-row-${rowAsset.id}`}>
+                <td className="py-2 px-3 text-left font-bold text-slate-800">{rowAsset.name}</td>
+                {assets.map((colAsset) => {
+                  const rowIdx = ["tech", "bonds", "gold", "crypto"].indexOf(rowAsset.id);
+                  const colIdx = ["tech", "bonds", "gold", "crypto"].indexOf(colAsset.id);
+                  const value = (rowIdx !== -1 && colIdx !== -1) ? CORRELATION_MATRIX[rowIdx][colIdx] : 0;
+                  return (
+                    <td key={`print-cell-${rowAsset.id}-${colAsset.id}`} className="py-2 px-3 font-mono">
+                      <span className="px-2 py-1 rounded text-xs leading-none font-bold bg-slate-100 text-slate-850">
+                        {value.toFixed(2)}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Section 5: Dynamic Markowitz Frontier Plot */}
+      <div className="print-avoid-break mt-6">
+        <h2 className="text-lg font-bold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">5. efficient Frontier Asset Plot</h2>
+        <div className="relative w-full aspect-[500/220] border border-slate-300 bg-slate-50 rounded-xl p-2 overflow-hidden mx-auto max-w-2xl">
+          <svg viewBox="0 0 500 220" width="100%" height="100%" className="overflow-visible font-sans text-[8px]">
+            {/* Draw axis */}
+            <line x1={45} y1={20} x2={45} y2={180} stroke="#475569" strokeWidth="1" />
+            <line x1={45} y1={180} x2={480} y2={180} stroke="#475569" strokeWidth="1" />
+            
+            {/* Draw frontier points cloud in light grey */}
+            {mptData.cloud.slice(0, 350).map((pt, idx) => {
+              const xVal = chartProjection.getX(pt.volatility);
+              const yVal = 220 - 45 - ((pt.expectedReturn - chartProjection.minRet) / (chartProjection.maxRet - chartProjection.minRet)) * (220 - 20 - 45);
+              return (
+                <circle
+                  key={`print-cloud-dot-${idx}`}
+                  cx={xVal}
+                  cy={yVal}
+                  r="1.2"
+                  fill="rgba(71, 85, 105, 0.25)"
+                />
+              );
+            })}
+
+            {/* Draw Efficient Frontier Curve envelope */}
+            {(() => {
+              const printCoords = mptData.frontier.map(pt => {
+                const xVal = chartProjection.getX(pt.volatility);
+                const yVal = 220 - 45 - ((pt.expectedReturn - chartProjection.minRet) / (chartProjection.maxRet - chartProjection.minRet)) * (220 - 20 - 45);
+                return `${xVal.toFixed(1)},${yVal.toFixed(1)}`;
+              });
+              const printPath = "M " + printCoords.join(" L ");
+              return printCoords.length > 0 ? (
+                <path d={printPath} fill="none" stroke="#2563eb" strokeWidth="2" strokeDasharray="3 1" />
+              ) : null;
+            })()}
+
+            {/* Draw current portfolio point */}
+            {(() => {
+              const activeX = chartProjection.getX(currentStats.volatility);
+              const activeY = 220 - 45 - ((currentStats.expectedReturn - chartProjection.minRet) / (chartProjection.maxRet - chartProjection.minRet)) * (220 - 20 - 45);
+              return (
+                <g>
+                  <circle cx={activeX} cy={activeY} r="5.5" fill="#dc2626" stroke="#000000" strokeWidth="1" />
+                  <text x={activeX + 8} y={activeY + 3} className="text-[8px] font-bold fill-slate-900 font-sans">Your Portfolio</text>
+                </g>
+              );
+            })()}
+            
+            {/* Draw optimal point */}
+            {mptData.maxSharpePoint && (() => {
+              const optX = chartProjection.getX(mptData.maxSharpePoint.volatility);
+              const optY = 220 - 45 - ((mptData.maxSharpePoint.expectedReturn - chartProjection.minRet) / (chartProjection.maxRet - chartProjection.minRet)) * (220 - 20 - 45);
+              return (
+                <g>
+                  <circle cx={optX} cy={optY} r="5.5" fill="#16a34a" stroke="#000000" strokeWidth="1" />
+                  <text x={optX + 8} y={optY + 3} className="text-[8px] font-bold fill-slate-900 font-sans">Tangency (Max Sharpe)</text>
+                </g>
+              );
+            })()}
+
+            {/* X labels */}
+            {[chartProjection.minVol, (chartProjection.minVol + chartProjection.maxVol)/2, chartProjection.maxVol].map((val, idx) => {
+              const xVal = chartProjection.getX(val);
+              return (
+                <text key={`print-xl-label-${idx}`} x={xVal} y={193} className="text-[7px] fill-slate-800 font-mono" textAnchor="middle">
+                  {(val * 100).toFixed(0)}% Risk
+                </text>
+              );
+            })}
+            
+            {/* Y labels */}
+            {[chartProjection.minRet, (chartProjection.minRet + chartProjection.maxRet)/2, chartProjection.maxRet].map((val, idx) => {
+              const yVal = 220 - 45 - ((val - chartProjection.minRet) / (chartProjection.maxRet - chartProjection.minRet)) * (220 - 20 - 45);
+              return (
+                <text key={`print-yl-label-${idx}`} x={39} y={yVal + 3} className="text-[7px] fill-slate-800 font-mono" textAnchor="end">
+                  {(val * 100).toFixed(0)}%
+                </text>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+
+      {/* Footnote / Disclaimer section */}
+      <div className="border-t border-slate-300 mt-10 pt-4 text-[9px] text-slate-500 text-center">
+        <p>This report was dynamically compiled on the ODINVEST Quantitative Workspace. All calculations, graphs, and allocations are mathematical simulations based on Classical Mean-Variance MPT optimization methodologies and do not represent guaranteed real financial returns, suggestions or advice.</p>
+        <p className="mt-1">ODINVEST Analytical Workspace © {new Date().getFullYear()} • Secure Container ID: fb896be8</p>
+      </div>
+    </div>
+    </>
   );
 }

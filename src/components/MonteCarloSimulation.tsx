@@ -3,11 +3,58 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, FormEvent } from "react";
 import { simulateGBM } from "../utils/quant";
 import { MonteCarloInput } from "../types";
-import { Play, RotateCw, HelpCircle, AlertCircle, GitCompare, Sliders, Check, Split, Download, ChevronDown, FileSpreadsheet, FileJson } from "lucide-react";
+import { Play, RotateCw, HelpCircle, AlertCircle, GitCompare, Sliders, Check, Split, Download, ChevronDown, FileSpreadsheet, FileJson, Save, Trash2, FolderOpen } from "lucide-react";
 import TerminalHeatmap from "./TerminalHeatmap";
+
+interface SavedMCConfig {
+  id: string;
+  name: string;
+  params: MonteCarloInput;
+  isCompareMode: boolean;
+  compareParams: {
+    drift: number;
+    volatility: number;
+  };
+  createdAt: string;
+}
+
+const defaultConfigs: SavedMCConfig[] = [
+  {
+    id: "def-1",
+    name: "Standard Baseline",
+    params: {
+      spotPrice: 100,
+      drift: 0.08,
+      volatility: 0.30,
+      timeHorizon: 1.0,
+      numPaths: 30,
+      numSteps: 100,
+      targetStrike: 110,
+    },
+    isCompareMode: false,
+    compareParams: { drift: 0.18, volatility: 0.18 },
+    createdAt: "System Preset",
+  },
+  {
+    id: "def-2",
+    name: "High Volatility Stress",
+    params: {
+      spotPrice: 100,
+      drift: 0.02,
+      volatility: 0.60,
+      timeHorizon: 1.5,
+      numPaths: 40,
+      numSteps: 120,
+      targetStrike: 125,
+    },
+    isCompareMode: true,
+    compareParams: { drift: -0.10, volatility: 0.80 },
+    createdAt: "System Preset",
+  },
+];
 
 export default function MonteCarloSimulation() {
   const [params, setParams] = useState<MonteCarloInput>({
@@ -32,6 +79,56 @@ export default function MonteCarloSimulation() {
   });
 
   const [showExportDropdown, setShowExportDropdown] = useState<boolean>(false);
+
+  // Saved Configurations State Management
+  const [savedConfigs, setSavedConfigs] = useState<SavedMCConfig[]>(() => {
+    try {
+      const data = localStorage.getItem("monte_carlo_saved_configs");
+      if (data) {
+        return JSON.parse(data);
+      } else {
+        return defaultConfigs;
+      }
+    } catch (e) {
+      return defaultConfigs;
+    }
+  });
+  const [newConfigName, setNewConfigName] = useState("");
+  const [showSavedList, setShowSavedList] = useState(false);
+
+  const handleSaveConfig = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newConfigName.trim()) return;
+    
+    const newConfig: SavedMCConfig = {
+      id: typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" 
+        ? crypto.randomUUID() 
+        : Math.random().toString(36).substring(2, 9),
+      name: newConfigName.trim(),
+      params: { ...params },
+      isCompareMode,
+      compareParams: { ...compareParams },
+      createdAt: new Date().toLocaleDateString(),
+    };
+    
+    const updated = [newConfig, ...savedConfigs];
+    setSavedConfigs(updated);
+    localStorage.setItem("monte_carlo_saved_configs", JSON.stringify(updated));
+    setNewConfigName("");
+    setShowSavedList(true); // Automatically ensure list is visible so user sees the newly added config
+  };
+
+  const handleLoadConfig = (config: SavedMCConfig) => {
+    setParams(config.params);
+    setIsCompareMode(config.isCompareMode);
+    setCompareParams(config.compareParams);
+  };
+
+  const handleDeleteConfig = (id: string) => {
+    const updated = savedConfigs.filter((c) => c.id !== id);
+    setSavedConfigs(updated);
+    localStorage.setItem("monte_carlo_saved_configs", JSON.stringify(updated));
+  };
 
   // Download simulation paths as CSV format for external analysis
   const handleExportCSV = () => {
@@ -89,7 +186,7 @@ export default function MonteCarloSimulation() {
   // Download complete simulation state, parameters, and paths as JSON format
   const handleExportJSON = () => {
     const exportData = {
-      generator: "Google AI Studio Stochastic Motion Engine",
+      generator: "ODINVEST Stochastic Simulation Engine",
       generatedAt: new Date().toISOString(),
       configuration: {
         numPaths: params.numPaths,
@@ -288,10 +385,38 @@ export default function MonteCarloSimulation() {
     return midPoints;
   }, [activeSimulation]);
 
+  const handlePrintReport = () => {
+    window.print();
+  };
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6" id="mc-simulation-root">
-      {/* Simulation Controllers (Left Column) */}
-      <div className="lg:col-span-5 bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col justify-between">
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:hidden" id="mc-simulation-root">
+        {/* Monte Carlo Simulator Header Block spanning all 12 columns */}
+        <div className="lg:col-span-12 bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4" id="mc-simulator-main-header">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+              <h2 className="text-xs font-bold text-white tracking-widest uppercase font-mono">Geometric Brownian Motion Path Simulator</h2>
+            </div>
+            <p className="text-xs text-white/45 leading-relaxed max-w-4xl">
+              Simulate and analyze asset price paths using Geometric Brownian Motion (GBM). Apply Euler-Maruyama discretization, compare alternative risk models, and generate high-fidelity empirical reports.
+            </p>
+          </div>
+
+          <button
+            onClick={handlePrintReport}
+            className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-black text-xs font-bold rounded-lg flex items-center justify-center gap-2 cursor-pointer transition active:scale-95 shadow-md font-mono uppercase self-center shrink-0"
+            title="Generates a print-friendly summary report of the stochastic paths and simulation results"
+            id="btn-print-mc-report"
+          >
+            <Download className="w-4 h-4 text-black" />
+            Download Report
+          </button>
+        </div>
+
+        {/* Simulation Controllers (Left Column) */}
+        <div className="lg:col-span-5 bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col justify-between">
         <div>
           <div className="flex justify-between items-start mb-5">
             <div className="space-y-1">
@@ -518,6 +643,114 @@ export default function MonteCarloSimulation() {
                       className="w-full accent-purple-500 h-1 bg-[#151221] rounded-lg appearance-none cursor-pointer"
                     />
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* Saved Configurations Management Block */}
+            <div className="mt-5 border-t border-white/5 pt-4 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase font-mono font-extrabold text-[#22d3ee] tracking-wider flex items-center gap-1.5">
+                  <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
+                  Saved Configurations
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSavedList(!showSavedList)}
+                  className="text-[10px] font-mono text-cyan-400 hover:text-white bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded transition cursor-pointer flex items-center gap-1"
+                >
+                  {showSavedList ? "Hide List" : `View List (${savedConfigs.length})`}
+                  <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${showSavedList ? "rotate-180" : ""}`} />
+                </button>
+              </div>
+
+              {/* Quick save current parameters */}
+              <form onSubmit={handleSaveConfig} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Name current config..."
+                  value={newConfigName}
+                  onChange={(e) => setNewConfigName(e.target.value)}
+                  maxLength={25}
+                  className="flex-1 bg-black/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:outline-none focus:border-cyan-400/50"
+                />
+                <button
+                  type="submit"
+                  disabled={!newConfigName.trim()}
+                  className="px-2.5 py-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 disabled:hover:bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 rounded-lg font-mono text-xs font-semibold flex items-center gap-1 transition cursor-pointer active:scale-95 animate-none"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Save
+                </button>
+              </form>
+
+              {/* Config list display */}
+              {showSavedList && (
+                <div className="space-y-1.5 max-h-[180px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-white/10">
+                  {savedConfigs.length === 0 ? (
+                    <div className="p-4 py-6 text-center text-xs text-white/30 font-sans border border-dashed border-white/5 rounded-lg">
+                      No configurations saved yet.
+                    </div>
+                  ) : (
+                    savedConfigs.map((config) => {
+                      // Check if current parameters match this config to show an active indicator
+                      const isMatches = 
+                        params.spotPrice === config.params.spotPrice &&
+                        params.drift === config.params.drift &&
+                        params.volatility === config.params.volatility &&
+                        params.timeHorizon === config.params.timeHorizon &&
+                        params.numPaths === config.params.numPaths &&
+                        params.numSteps === config.params.numSteps &&
+                        (config.params.targetStrike === undefined || params.targetStrike === config.params.targetStrike) &&
+                        isCompareMode === config.isCompareMode &&
+                        (!config.isCompareMode || (
+                          compareParams.drift === config.compareParams.drift &&
+                          compareParams.volatility === config.compareParams.volatility
+                        ));
+
+                      return (
+                        <div
+                          key={config.id}
+                          className={`flex items-center justify-between p-2 rounded-lg border text-xs font-sans transition ${
+                            isMatches 
+                              ? "bg-cyan-400/10 border-cyan-400/30 text-white" 
+                              : "bg-white/[0.02] border-white/5 text-white/75 hover:bg-white/[0.04]"
+                          }`}
+                        >
+                          <div className="flex-1 min-w-0 pr-1.5">
+                            <div className="font-semibold truncate flex items-center gap-1.5 text-left">
+                              {isMatches && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />}
+                              {config.name}
+                            </div>
+                            <div className="text-[9px] text-white/35 font-mono truncate text-left">
+                              μ={(config.params.drift * 100).toFixed(0)}% | σ={(config.params.volatility * 100).toFixed(0)}% | T={config.params.timeHorizon}y {config.isCompareMode ? "(with B)" : ""}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleLoadConfig(config)}
+                              className={`px-2 py-0.5 rounded text-[10px] font-mono transition cursor-pointer select-none ${
+                                isMatches 
+                                  ? "bg-cyan-400 text-black font-extrabold" 
+                                  : "bg-white/5 hover:bg-white/10 text-cyan-400 hover:text-white border border-white/10"
+                              }`}
+                            >
+                              {isMatches ? "Active" : "Load"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteConfig(config.id)}
+                              className="p-1 rounded text-white/30 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer"
+                              title="Delete configuration"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               )}
             </div>
@@ -930,5 +1163,276 @@ export default function MonteCarloSimulation() {
         />
       </div>
     </div>
+
+    {/* ------------------ PRINT-ONLY COMPREHENSIVE REPORT ------------------ */}
+    <div className="hidden print:block bg-white text-slate-900 p-8 font-sans w-full max-w-4xl mx-auto leading-relaxed" id="mc-simulation-print-report">
+      
+      {/* Header Title Section */}
+      <div className="border-b-4 border-slate-950 pb-4 mb-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight uppercase text-slate-950">Odinvest Simulation Report</h1>
+            <p className="text-sm font-semibold tracking-wider text-slate-500 mt-1">GEOMETRIC BROWNIAN MOTION (GBM) STOCHASTIC ANALYSIS</p>
+          </div>
+          <div className="text-right text-[10px] font-mono text-slate-500 font-bold self-end animate-none">
+            <div>REPORT ID: GBM-{Math.random().toString(36).substring(2, 8).toUpperCase()}</div>
+            <div>DATE: {new Date().toLocaleDateString()}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Prepared Metadata Box */}
+      <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-200 p-4 rounded-lg mb-6 text-xs text-slate-800">
+        <div>
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Prepared For:</span>
+          <span className="text-sm font-semibold font-mono">wasifathar@gmail.com</span>
+        </div>
+        <div>
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Workspace ID:</span>
+          <span className="text-sm font-semibold font-mono">fb896be8-70a4-40ec-834e-2812033241a5</span>
+        </div>
+        <div className="col-span-2 border-t border-slate-200 mt-2 pt-2">
+          <span className="text-[9px] uppercase tracking-wider font-extrabold text-slate-400 block">Simulation Methodology:</span>
+          <span className="text-[11px] text-slate-600">This audit report provides a rigorous analytical summary of stochastic asset path simulation trials generated under Euler-Maruyama discretization of Geometric Brownian Motion (GBM): dS_t = u*S_t*dt + s*S_t*dW_t. Expected terminal prices and empirical tail-end statistical probabilities are compiled from the generated scenarios.</span>
+        </div>
+      </div>
+
+      {/* Section 1: Simulation Setup and Parameter Comparison Table */}
+      <div className="mb-8 print-avoid-break">
+        <h2 className="text-base font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">1. Stochastic Input Parameterization</h2>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700">
+              <th className="py-2 px-3">GBM Coefficient Parameters</th>
+              <th className="py-2 px-3 text-right">Scenario A (Baseline)</th>
+              <th className="py-2 px-3 text-right">Scenario B (Comparative assumptions)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 text-slate-900">
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Starting Asset Value (Spot Price S₀)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">${params.spotPrice.toFixed(2)}</td>
+              <td className="py-2 px-3 text-right font-mono text-slate-500">
+                {isCompareMode ? `$${params.spotPrice.toFixed(2)}` : "N/A (Inactive)"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Expected Annual Drift coefficient (Long-Term Return μ)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">{(params.drift * 100).toFixed(1)}%</td>
+              <td className="py-2 px-3 text-right font-mono text-indigo-700 font-bold">
+                {isCompareMode ? `${(compareParams.drift * 100).toFixed(1)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Annual Volatility parameter (Diffusion σ)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">{(params.volatility * 100).toFixed(1)}%</td>
+              <td className="py-2 px-3 text-right font-mono text-indigo-700 font-bold">
+                {isCompareMode ? `${(compareParams.volatility * 100).toFixed(1)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-855">Target Option Strike Barrier (K)</td>
+              <td className="py-2 px-3 text-right font-mono font-semibold">${params.targetStrike !== undefined ? params.targetStrike.toFixed(2) : "N/A"}</td>
+              <td className="py-2 px-3 text-right font-mono text-slate-550">
+                {isCompareMode ? `$${params.targetStrike !== undefined ? params.targetStrike.toFixed(2) : "N/A"}` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Time Horizon duration (T years)</td>
+              <td className="py-2 px-3 text-right font-mono">{params.timeHorizon.toFixed(2)} Years</td>
+              <td className="py-2 px-3 text-right font-mono text-slate-500">
+                {isCompareMode ? `${params.timeHorizon.toFixed(2)} Years` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Execution pathways & Step count discretization</td>
+              <td className="py-2 px-3 text-right font-mono">{params.numPaths} paths / {params.numSteps} steps</td>
+              <td className="py-2 px-3 text-right font-mono text-slate-500">
+                {isCompareMode ? `${params.numPaths} paths / ${params.numSteps} steps` : "N/A"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Section 2: Stochastic Forecast Metrics */}
+      <div className="mb-8 print-avoid-break text-xs">
+        <h2 className="text-base font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">2. Terminal Statistical Forecast Results</h2>
+        <table className="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr className="border-b border-slate-400 bg-slate-100 font-bold text-slate-700">
+              <th className="py-2 px-3">Empirical Forecast Dimension</th>
+              <th className="py-2 px-3 text-right font-bold text-teal-800">Scenario A Summary</th>
+              <th className="py-2 px-3 text-right font-bold text-indigo-850">Scenario B Summary</th>
+              <th className="py-2 px-3 text-right">Absolute Delta Difference</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 text-slate-900">
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Expected Ending Price (Mean E[S_T])</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">${simulation.expectedTerminal.toFixed(2)}</td>
+              <td className="py-2 px-3 text-right font-mono font-semibold">
+                {isCompareMode && compareSimulation ? `$${compareSimulation.expectedTerminal.toFixed(2)}` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {isCompareMode && compareSimulation ? `${(((compareSimulation.expectedTerminal - simulation.expectedTerminal) / simulation.expectedTerminal) * 100).toFixed(2)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-800">Empirical Path Standard Deviation (σ_emp)</td>
+              <td className="py-2 px-3 text-right font-mono font-bold">${simulation.actualStdDev.toFixed(2)}</td>
+              <td className="py-2 px-3 text-right font-mono font-semibold">
+                {isCompareMode && compareSimulation ? `$${compareSimulation.actualStdDev.toFixed(2)}` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {isCompareMode && compareSimulation ? `${(compareSimulation.actualStdDev - simulation.actualStdDev).toFixed(2)}` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-850">Call Option In-the-Money Probability (strike ${params.targetStrike !== undefined ? params.targetStrike : "N/A"})</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-teal-700">{(simulation.itmProbabilityCall * 100).toFixed(1)}%</td>
+              <td className="py-2 px-3 text-right font-mono font-semibold text-indigo-700">
+                {isCompareMode && compareSimulation ? `${(compareSimulation.itmProbabilityCall * 100).toFixed(1)}%` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {isCompareMode && compareSimulation ? `${((compareSimulation.itmProbabilityCall - simulation.itmProbabilityCall) * 100).toFixed(1)}%` : "N/A"}
+              </td>
+            </tr>
+            <tr>
+              <td className="py-2 px-3 font-semibold text-slate-855">Put Option In-the-Money Probability (strike ${params.targetStrike !== undefined ? params.targetStrike : "N/A"})</td>
+              <td className="py-2 px-3 text-right font-mono font-bold text-teal-700">{(simulation.itmProbabilityPut * 100).toFixed(1)}%</td>
+              <td className="py-2 px-3 text-right font-mono font-semibold text-indigo-700">
+                {isCompareMode && compareSimulation ? `${(compareSimulation.itmProbabilityPut * 100).toFixed(1)}%` : "N/A"}
+              </td>
+              <td className="py-2 px-3 text-right font-mono">
+                {isCompareMode && compareSimulation ? `${((compareSimulation.itmProbabilityPut - simulation.itmProbabilityPut) * 100).toFixed(1)}%` : "N/A"}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Section 3: Stochastic Pathways SVG Graph */}
+      <div className="print-avoid-break mt-6">
+        <h2 className="text-base font-extrabold uppercase text-slate-950 border-b border-slate-300 pb-1 mb-3">3. Stochastic Asset Pathways ({params.numPaths} Realizations)</h2>
+        <div className="relative w-full aspect-[500/220] border border-slate-300 bg-slate-50 rounded-xl p-2 overflow-hidden mx-auto max-w-2xl">
+          <svg viewBox="0 0 500 220" width="100%" height="100%" className="overflow-visible font-sans text-[8px]">
+            {/* Draw axis */}
+            <line x1={45} y1={20} x2={45} y2={180} stroke="#475569" strokeWidth="1" />
+            <line x1={45} y1={180} x2={480} y2={180} stroke="#475569" strokeWidth="1" />
+            
+            {(() => {
+              const numSteps = params.numSteps;
+              const maxVal = chartPaths.maxVal;
+              const minVal = chartPaths.minVal;
+              
+              const getPrintX = (stepIdx: number) => {
+                return 45 + (stepIdx / numSteps) * (500 - 45 - 20);
+              };
+
+              const getPrintY = (price: number) => {
+                const range = maxVal - minVal || 1;
+                return 180 - ((price - minVal) / range) * (180 - 20);
+              };
+
+              // Map paths to standard SVG coordinate lines
+              const printStrings = simulation.paths.map((path) => {
+                const coords = path.map((price, idx) => `${getPrintX(idx).toFixed(1)},${getPrintY(price).toFixed(1)}`);
+                return "M " + coords.join(" L ");
+              });
+
+              const printCompareStrings = isCompareMode && compareSimulation ? compareSimulation.paths.map((path) => {
+                const coords = path.map((price, idx) => `${getPrintX(idx).toFixed(1)},${getPrintY(price).toFixed(1)}`);
+                return "M " + coords.join(" L ");
+              }) : [];
+
+              return (
+                <>
+                  {/* Scenario A Paths - Thin Slate lines */}
+                  {printStrings.slice(0, 30).map((d, idx) => (
+                    <path key={`print-path-a-${idx}`} d={d} fill="none" stroke="rgba(14, 116, 144, 0.18)" strokeWidth="1" />
+                  ))}
+
+                  {/* Scenario B Paths - Thin Dotted Purple lines */}
+                  {isCompareMode && printCompareStrings.slice(0, 30).map((d, idx) => (
+                    <path key={`print-path-b-${idx}`} d={d} fill="none" stroke="rgba(109, 40, 217, 0.15)" strokeWidth="1" strokeDasharray="2 1" />
+                  ))}
+
+                  {/* Strike Price Target line */}
+                  {params.targetStrike !== undefined && (() => {
+                    const strikeY = getPrintY(params.targetStrike);
+                    if (strikeY >= 20 && strikeY <= 180) {
+                      return (
+                        <g>
+                          <line x1={45} y1={strikeY} x2={480} y2={strikeY} stroke="#b91c1c" strokeWidth="1.5" strokeDasharray="4 4" />
+                          <text x={485} y={strikeY + 3} className="text-[7px] font-bold fill-red-800">Strike (${params.targetStrike})</text>
+                        </g>
+                      );
+                    }
+                    return null;
+                  })()}
+
+                  {/* Spot Price line */}
+                  {(() => {
+                    const spotY = getPrintY(params.spotPrice);
+                    if (spotY >= 20 && spotY <= 180) {
+                      return (
+                        <g>
+                          <line x1={45} y1={spotY} x2={480} y2={spotY} stroke="#0f766e" strokeWidth="1" strokeDasharray="2 1" />
+                          <text x={485} y={spotY + 3} className="text-[7px] font-bold fill-teal-800 font-sans">Spot S₀ (${params.spotPrice})</text>
+                        </g>
+                      );
+                    }
+                    return null;
+                  })()}
+
+                  {/* Mid expected terminal line Scenario A */}
+                  {(() => {
+                    const meanY = getPrintY(simulation.expectedTerminal);
+                    if (meanY >= 20 && meanY <= 180) {
+                      return (
+                        <g>
+                          <line x1={45} y1={meanY} x2={480} y2={meanY} stroke="#0369a1" strokeWidth="1.5" />
+                          <text x={50} y={meanY - 4} className="text-[7px] font-extrabold fill-cyan-800 font-sans">Mean E[S_T] (${simulation.expectedTerminal.toFixed(1)})</text>
+                        </g>
+                      );
+                    }
+                    return null;
+                  })()}
+
+                  {/* X labels (Time steps/Horizon) */}
+                  {[0, params.numSteps / 2, params.numSteps].map((step, idx) => {
+                    const xVal = getPrintX(step);
+                    const timeVal = step * (params.timeHorizon / params.numSteps);
+                    return (
+                      <text key={`print-mc-xl-${idx}`} x={xVal} y={193} className="text-[7px] fill-slate-800 font-mono" textAnchor="middle">
+                        {timeVal.toFixed(2)} Years
+                      </text>
+                    );
+                  })}
+
+                  {/* Y labels (Prices) */}
+                  {[minVal, (minVal + maxVal)/2, maxVal].map((price, idx) => {
+                    const yVal = getPrintY(price);
+                    return (
+                      <text key={`print-mc-yl-${idx}`} x={39} y={yVal + 3} className="text-[7px] fill-slate-800 font-mono" textAnchor="end">
+                        ${price.toFixed(0)}
+                      </text>
+                    );
+                  })}
+                </>
+              );
+            })()}
+          </svg>
+        </div>
+      </div>
+
+      {/* Footnote / Disclaimer section */}
+      <div className="border-t border-slate-300 mt-10 pt-4 text-[9px] text-slate-500 text-center print-avoid-break">
+        <p>This report was dynamically compiled on the ODINVEST Quantitative Workspace. All calculations, graphs, and allocations are mathematical simulations based on Classical Geometric Brownian Motion (GBM) model iterations under numerical Euler integration and do not represent guaranteed real financial returns, suggestions or advice.</p>
+        <p className="mt-1">ODINVEST Analytical Workspace © {new Date().getFullYear()} • Secure Container ID: fb896be8</p>
+      </div>
+    </div>
+    </>
   );
 }

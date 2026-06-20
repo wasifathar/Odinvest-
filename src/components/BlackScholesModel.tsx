@@ -14,7 +14,8 @@ import VolatilitySmileChart from "./VolatilitySmileChart";
 import OptionChainBrowser from "./OptionChainBrowser";
 import MultiLegStrategyBuilder from "./MultiLegStrategyBuilder";
 import { generatePDFReport } from "../utils/pdfGenerator";
-import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, ReferenceLine } from "recharts";
+import { Tooltip, FinancialDefinitions } from "./Tooltip";
+import { ResponsiveContainer, ComposedChart, Line, XAxis, YAxis, Tooltip as ChartTooltip, CartesianGrid, Legend, ReferenceLine } from "recharts";
 
 export default function BlackScholesModel() {
   // Option Parameters State
@@ -548,7 +549,7 @@ export default function BlackScholesModel() {
                     <XAxis dataKey="date" tick={{ fill: "rgba(255,255,255,0.25)", fontSize: 8 }} axisLine={false} tickLine={false} />
                     <YAxis yAxisId="price" domain={["auto", "auto"]} tick={{ fill: "rgba(16,185,129,0.5)", fontSize: 8 }} axisLine={false} tickLine={false} />
                     <YAxis yAxisId="vol" orientation="right" domain={[0, "auto"]} tickFormatter={(v) => `${(v * 100).toFixed(0)}%`} tick={{ fill: "rgba(6,182,212,0.5)", fontSize: 8 }} axisLine={false} tickLine={false} />
-                    <Tooltip
+                    <ChartTooltip
                       contentStyle={{
                         backgroundColor: "#0d0d0d",
                         border: "1px solid rgba(255,255,255,0.1)",
@@ -1024,12 +1025,28 @@ export default function BlackScholesModel() {
           </div>
         </div>
 
-        {/* Intrinsic value notes */}
-        <div className="mt-6 p-3.5 bg-[#050505] rounded-lg border border-white/10 flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
-          <p className="text-[10px] text-white/40 leading-relaxed font-sans">
-            Spot Price relative to Strike: The call option is currently <span className="text-emerald-400 font-semibold">{params.spotPrice > params.strikePrice ? "In-the-Money" : params.spotPrice === params.strikePrice ? "At-the-Money" : "Out-of-the-Money"}</span>, while the put is <span className="text-rose-450 font-semibold">{params.spotPrice < params.strikePrice ? "In-the-Money" : params.spotPrice === params.strikePrice ? "At-the-Money" : "Out-of-the-Money"}</span>.
-          </p>
+        {/* Intrinsic value notes & Delta-Neutral hedging ratio */}
+        <div className="mt-6 space-y-3">
+          <div className="p-3.5 bg-[#050505] rounded-lg border border-white/10 flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
+            <p className="text-[10px] text-white/40 leading-relaxed font-sans">
+              Spot Price relative to Strike: The call option is currently <span className="text-emerald-400 font-semibold">{params.spotPrice > params.strikePrice ? "In-the-Money" : params.spotPrice === params.strikePrice ? "At-the-Money" : "Out-of-the-Money"}</span>, while the put is <span className="text-rose-450 font-semibold">{params.spotPrice < params.strikePrice ? "In-the-Money" : params.spotPrice === params.strikePrice ? "At-the-Money" : "Out-of-the-Money"}</span>.
+            </p>
+          </div>
+          <div className="p-3.5 bg-[#050505]/60 rounded-lg border border-white/10 flex items-start gap-2.5">
+            <HelpCircle className="w-4 h-4 text-cyan-400 mt-0.5 flex-shrink-0" />
+            <div className="text-[10px] text-white/45 leading-relaxed font-sans">
+              <span className="text-white/60 font-semibold">Hedging Portfolio:</span> To capture gamma while maintaining a{" "}
+              <Tooltip title={FinancialDefinitions.deltaNeutral.title} content={FinancialDefinitions.deltaNeutral.content} position="bottom" className="text-cyan-400 hover:text-cyan-300 font-bold underline decoration-dotted cursor-help">
+                Delta-Neutral
+              </Tooltip>{" "}
+              hedge ratio, a dealer would short exact{" "}
+              <span className="font-mono text-emerald-400 font-semibold bg-[#111] px-1 py-0.5 rounded border border-white/5">
+                {(results.call.delta * 100).toFixed(1)} shares
+              </span>{" "}
+              of underlying stock for every 1 Long Call Option contract held.
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1063,26 +1080,36 @@ export default function BlackScholesModel() {
               ${results.call.price.toFixed(3)}
             </div>
             <div className="grid grid-cols-5 gap-1.5 pt-1 text-[11px] font-mono">
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Delta: Sensitivity to Stock Price">
-                <span className="block text-[9px] text-white/30">Δ</span>
-                <span className="text-emerald-400 font-semibold">{results.call.delta.toFixed(3)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Gamma: Acceleration of Delta">
-                <span className="block text-[9px] text-white/30">Γ</span>
-                <span className="text-white/80 font-semibold">{results.call.gamma.toFixed(4)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Vega: Volatility Sensitivity (per 1% implied vol change)">
-                <span className="block text-[9px] text-white/30">ν</span>
-                <span className="text-white/60 font-semibold">{results.call.vega.toFixed(3)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Theta: Pricing decay per calendar day">
-                <span className="block text-[9px] text-white/30">θ</span>
-                <span className="text-rose-400 font-semibold">{results.call.theta.toFixed(4)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Rho: Interest rates sensitivity">
-                <span className="block text-[9px] text-white/30">ρ</span>
-                <span className="text-white/50 font-semibold">{results.call.rho.toFixed(3)}</span>
-              </div>
+              <Tooltip title={FinancialDefinitions.delta.title} content={FinancialDefinitions.delta.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">Δ</span>
+                  <span className="text-emerald-400 font-semibold">{results.call.delta.toFixed(3)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.gamma.title} content={FinancialDefinitions.gamma.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">Γ</span>
+                  <span className="text-white/80 font-semibold">{results.call.gamma.toFixed(4)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.vega.title} content={FinancialDefinitions.vega.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">ν</span>
+                  <span className="text-white/60 font-semibold">{results.call.vega.toFixed(3)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.theta.title} content={FinancialDefinitions.theta.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">θ</span>
+                  <span className="text-rose-400 font-semibold">{results.call.theta.toFixed(4)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.rho.title} content={FinancialDefinitions.rho.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">ρ</span>
+                  <span className="text-white/50 font-semibold">{results.call.rho.toFixed(3)}</span>
+                </div>
+              </Tooltip>
             </div>
           </div>
 
@@ -1097,26 +1124,36 @@ export default function BlackScholesModel() {
               ${results.put.price.toFixed(3)}
             </div>
             <div className="grid grid-cols-5 gap-1.5 pt-1 text-[11px] font-mono">
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Delta: Sensitivity to Stock Price">
-                <span className="block text-[9px] text-white/30">Δ</span>
-                <span className="text-rose-450 font-semibold">{results.put.delta.toFixed(3)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Gamma: Acceleration of Delta">
-                <span className="block text-[9px] text-white/30">Γ</span>
-                <span className="text-white/80 font-semibold">{results.put.gamma.toFixed(4)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Vega: Volatility Sensitivity (per 1% implied vol change)">
-                <span className="block text-[9px] text-white/30">ν</span>
-                <span className="text-white/60 font-semibold">{results.put.vega.toFixed(3)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Theta: Pricing decay per calendar day">
-                <span className="block text-[9px] text-white/30">θ</span>
-                <span className="text-rose-400 font-semibold">{results.put.theta.toFixed(4)}</span>
-              </div>
-              <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5" title="Rho: Interest rates sensitivity">
-                <span className="block text-[9px] text-white/30">ρ</span>
-                <span className="text-white/50 font-semibold">{results.put.rho.toFixed(3)}</span>
-              </div>
+              <Tooltip title={FinancialDefinitions.delta.title} content={FinancialDefinitions.delta.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">Δ</span>
+                  <span className="text-rose-450 font-semibold">{results.put.delta.toFixed(3)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.gamma.title} content={FinancialDefinitions.gamma.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">Γ</span>
+                  <span className="text-white/80 font-semibold">{results.put.gamma.toFixed(4)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.vega.title} content={FinancialDefinitions.vega.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">ν</span>
+                  <span className="text-white/60 font-semibold">{results.put.vega.toFixed(3)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.theta.title} content={FinancialDefinitions.theta.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">θ</span>
+                  <span className="text-rose-400 font-semibold">{results.put.theta.toFixed(4)}</span>
+                </div>
+              </Tooltip>
+              <Tooltip title={FinancialDefinitions.rho.title} content={FinancialDefinitions.rho.content} className="w-full">
+                <div className="text-center bg-[#050505] p-1.5 rounded border border-white/5 cursor-help w-full hover:border-cyan-500/30 transition">
+                  <span className="block text-[9px] text-white/30">ρ</span>
+                  <span className="text-white/50 font-semibold">{results.put.rho.toFixed(3)}</span>
+                </div>
+              </Tooltip>
             </div>
           </div>
         </div>

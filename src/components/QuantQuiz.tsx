@@ -250,7 +250,7 @@ export default function QuantQuiz({
           {quizSubmitted && (
             <div className="p-4 bg-[#050505] border border-white/10 rounded-xl mt-4 space-y-2">
               <span className="text-[10px] font-bold uppercase font-mono text-emerald-400 block tracking-wider">
-                Tutor Explanation:
+                Solution Explanation:
               </span>
               <p className="text-xs text-white/50 leading-relaxed font-sans">
                 {currentQuestion.explanation}
