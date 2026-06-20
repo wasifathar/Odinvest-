@@ -96,6 +96,89 @@ export default function CSVWorkspace() {
   const [tickerInput, setTickerInput] = useState("");
   const [isFetchingLive, setIsFetchingLive] = useState(false);
 
+  // States for virtual inline editing & workbook sandbox
+  const [editingCell, setEditingCell] = useState<{ rowIdx: number; colIdx: number } | null>(null);
+  const [editingValue, setEditingValue] = useState<string>("");
+
+  const handleInitializeManualSandbox = () => {
+    let headers: string[] = [];
+    let rows: string[][] = [];
+    let initialMappings: Record<string, number> = {};
+
+    if (activeUploaderMode === "options") {
+      headers = ["SpotPrice", "Strike", "VolatilityPercent", "TimeDays", "InterestRatePercent", "OptionType"];
+      rows = [
+        ["150.00", "150.00", "22.5", "45", "4.5", "call"],
+        ["150.00", "160.00", "24.0", "45", "4.5", "call"],
+        ["150.00", "140.00", "21.0", "45", "4.5", "put"],
+      ];
+      initialMappings = { spotPrice: 0, strike: 1, volatility: 2, time: 3, ir: 4, type: 5 };
+    } else if (activeUploaderMode === "series") {
+      headers = ["Day/Date", "StockPrice"];
+      rows = [
+        ["1", "100.00"],
+        ["2", "101.50"],
+        ["3", "99.80"],
+        ["4", "102.10"],
+        ["5", "103.40"],
+        ["6", "105.00"],
+      ];
+      initialMappings = { day: 0, price: 1 };
+    } else {
+      headers = ["AssetTicker", "ExpectedReturnPercent", "VolatilityPercent", "AllocationWeightPercent"];
+      rows = [
+        ["SPY", "9.5", "15.0", "40.0"],
+        ["QQQ", "12.0", "19.5", "30.0"],
+        ["TLT", "5.0", "12.0", "20.0"],
+        ["GLD", "6.5", "14.5", "10.0"],
+      ];
+      initialMappings = { ticker: 0, expectedReturn: 1, volatility: 2, weight: 3 };
+    }
+
+    setCsvHeaders(headers);
+    setCsvRows(rows);
+    setUploadedFileName("Manual Sandbox Dataset");
+    setSelectedMappings(initialMappings);
+    runProcessorWithMappings(activeUploaderMode, rows, initialMappings);
+    setSuccessMessage("Initialized Manual Sandbox Dataset. Click on any cell in the Spreadsheet Preview to edit values, or Add/Remove rows below!");
+  };
+
+  const handleAddRow = () => {
+    let newRow: string[] = [];
+    if (activeUploaderMode === "options") {
+      newRow = ["150.00", "150.00", "22.5", "45", "4.5", "call"];
+    } else if (activeUploaderMode === "series") {
+      const idx = csvRows.length + 1;
+      const lastPrice = csvRows.length > 0 ? parseFloat(csvRows[csvRows.length - 1][1]) : 100;
+      newRow = [idx.toString(), isNaN(lastPrice) ? "100.00" : lastPrice.toFixed(2)];
+    } else {
+      newRow = ["XYZ", "8.0", "15.0", "25.0"];
+    }
+    const updated = [...csvRows, newRow];
+    setCsvRows(updated);
+    runProcessorWithMappings(activeUploaderMode, updated, selectedMappings);
+    setSuccessMessage("Added a new row. Feel free to click any cell to edit!");
+  };
+
+  const handleRemoveRow = (rowIdx: number) => {
+    const updated = csvRows.filter((_, rIdx) => rIdx !== rowIdx);
+    setCsvRows(updated);
+    runProcessorWithMappings(activeUploaderMode, updated, selectedMappings);
+    setSuccessMessage("Pruned row from active calculations.");
+  };
+
+  const handleCellSave = (rowIdx: number, colIdx: number, value: string) => {
+    const updated = csvRows.map((r, rIdx) => {
+      if (rIdx === rowIdx) {
+        return r.map((c, cIdx) => (cIdx === colIdx ? value : c));
+      }
+      return r;
+    });
+    setCsvRows(updated);
+    setEditingCell(null);
+    runProcessorWithMappings(activeUploaderMode, updated, selectedMappings);
+  };
+
   // Simplified guideline specs for user expected CSV layouts
   const templatesGuide = {
     options: {
@@ -879,17 +962,28 @@ export default function CSVWorkspace() {
 
           <div>
             {!uploadedFileName ? (
-              <div 
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-white/10 hover:border-emerald-500/30 rounded-lg p-5 text-center cursor-pointer hover:bg-emerald-500/[0.02] transition flex flex-col items-center justify-center space-y-2 select-none"
-              >
-                <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-400/10">
-                  <Upload className="w-4 h-4" />
+              <div className="space-y-3">
+                <div 
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-white/10 hover:border-emerald-500/30 rounded-lg p-5 text-center cursor-pointer hover:bg-emerald-500/[0.02] transition flex flex-col items-center justify-center space-y-2 select-none"
+                >
+                  <div className="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-400/10">
+                    <Upload className="w-4 h-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <span className="block text-[10.5px] font-bold text-white">Select Spreadsheet File</span>
+                    <span className="block text-[8.5px] text-zinc-500 font-sans">Supports .csv matrices with custom layouts</span>
+                  </div>
                 </div>
-                <div className="space-y-0.5">
-                  <span className="block text-[10.5px] font-bold text-white">Select Spreadsheet File</span>
-                  <span className="block text-[8.5px] text-zinc-500 font-sans">Supports .csv matrices with custom layouts</span>
-                </div>
+
+                <button
+                  type="button"
+                  onClick={handleInitializeManualSandbox}
+                  className="w-full py-2 bg-emerald-500/10 hover:bg-[#10b981]/20 border border-emerald-500/25 text-[#10b981] font-bold font-mono text-[9.5px] uppercase rounded-lg transition active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5 animate-pulse" />
+                  Or Start with Sandbox Table
+                </button>
               </div>
             ) : (
               <div className="p-3 bg-emerald-500/[0.02] border border-emerald-500/15 rounded-lg flex items-center justify-between text-[10px]">
@@ -1136,16 +1230,28 @@ export default function CSVWorkspace() {
 
                 {/* Live Raw Seeded Spreadsheet preview tab */}
                 {csvRows.length > 0 && (
-                  <div className="p-3 bg-zinc-950/80 rounded-xl border border-white/5 space-y-2.5">
+                  <div className="p-3 bg-zinc-950/80 rounded-xl border border-white/5 space-y-2.5 text-left">
                     <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-bold text-cyan-400 font-mono uppercase tracking-wider flex items-center gap-1.5">
-                        <FileSpreadsheet className="w-3.5 h-3.5" />
-                        Spreadsheet Preview
-                      </span>
-                      <span className="text-[8px] text-zinc-500 font-mono">Row 1 - 5 of {csvRows.length}</span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-bold text-cyan-400 font-mono uppercase tracking-wider flex items-center gap-1.5">
+                          <FileSpreadsheet className="w-3.5 h-3.5" />
+                          Spreadsheet Preview
+                        </span>
+                        <span className="text-[8px] text-zinc-500 font-normal font-sans">(Click cell to edit value)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[8.5px] text-zinc-500 font-mono">Total: {csvRows.length} rows</span>
+                        <button
+                          type="button"
+                          onClick={handleAddRow}
+                          className="px-2 py-0.5 bg-emerald-500/10 hover:bg-[#10b981]/20 border border-emerald-500/25 text-[#10b981] font-mono font-bold text-[8.5px] uppercase rounded transition active:scale-95 cursor-pointer flex items-center gap-1 select-none"
+                        >
+                          + Add Row
+                        </button>
+                      </div>
                     </div>
                     
-                    <div className="overflow-x-auto border border-white/5 rounded-lg bg-black/60 max-h-[140px] overflow-y-auto">
+                    <div className="overflow-x-auto border border-white/5 rounded-lg bg-black/60 max-h-[220px] overflow-y-auto">
                       <table className="w-full text-left border-collapse text-[9px] font-mono whitespace-nowrap">
                         <thead>
                           <tr className="bg-zinc-900 border-b border-white/5 text-zinc-400 font-semibold font-mono text-[8px] uppercase">
@@ -1165,7 +1271,7 @@ export default function CSVWorkspace() {
                                 if (selectedMappings.ticker === colIdx) mappedFieldLabel = "Ticker";
                                 else if (selectedMappings.expectedReturn === colIdx) mappedFieldLabel = "Return";
                                 else if (selectedMappings.volatility === colIdx) mappedFieldLabel = "Vol";
-                                else if (selectedMappings.weight === colIdx) mappedFieldLabel = "Weight";
+                                {if (selectedMappings.weight === colIdx) mappedFieldLabel = "Weight";}
                               }
 
                               return (
@@ -1179,16 +1285,56 @@ export default function CSVWorkspace() {
                                 </th>
                               );
                             })}
+                            <th className="py-2 px-2 text-center text-zinc-500 text-[8.5px]">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5 bg-black/35">
-                          {csvRows.slice(0, 5).map((row, rowIdx) => (
-                            <tr key={rowIdx} className="hover:bg-white/[0.02]">
-                              {csvHeaders.map((_, colIdx) => (
-                                <td key={colIdx} className="py-1.5 px-2.5 text-white/70 border-r border-white/5 truncate max-w-[100px]">
-                                  {row[colIdx] !== undefined ? row[colIdx] : <span className="text-zinc-650">-</span>}
-                                </td>
-                              ))}
+                          {csvRows.map((row, rowIdx) => (
+                            <tr key={rowIdx} className="hover:bg-white/[0.02] group">
+                              {csvHeaders.map((_, colIdx) => {
+                                const isEditing = editingCell?.rowIdx === rowIdx && editingCell?.colIdx === colIdx;
+                                return isEditing ? (
+                                  <td key={colIdx} className="p-1 border-r border-white/5">
+                                    <input
+                                      type="text"
+                                      value={editingValue}
+                                      onChange={(e) => setEditingValue(e.target.value)}
+                                      onBlur={() => handleCellSave(rowIdx, colIdx, editingValue)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          handleCellSave(rowIdx, colIdx, editingValue);
+                                        } else if (e.key === "Escape") {
+                                          setEditingCell(null);
+                                        }
+                                      }}
+                                      className="w-full bg-[#050505] border border-cyan-500 text-white font-mono text-[9px] px-1.5 py-0.5 rounded outline-none"
+                                      autoFocus
+                                    />
+                                  </td>
+                                ) : (
+                                  <td 
+                                    key={colIdx} 
+                                    onClick={() => {
+                                      setEditingCell({ rowIdx, colIdx });
+                                      setEditingValue(row[colIdx] || "");
+                                    }}
+                                    className="py-1.5 px-2.5 text-white/70 border-r border-white/5 truncate max-w-[100px] cursor-pointer hover:bg-white/5 hover:text-white"
+                                    title="Click to edit value inline"
+                                  >
+                                    {row[colIdx] !== undefined ? row[colIdx] : <span className="text-zinc-650">-</span>}
+                                  </td>
+                                );
+                              })}
+                              <td className="py-1 px-2 text-center text-[9px]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveRow(rowIdx)}
+                                  className="p-1 bg-rose-500/10 group-hover:bg-rose-500/25 hover:!bg-rose-550/40 text-[#f43f5e] border border-rose-500/10 hover:border-rose-500/20 rounded transition cursor-pointer"
+                                  title="Delete this row"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </td>
                             </tr>
                           ))}
                         </tbody>
