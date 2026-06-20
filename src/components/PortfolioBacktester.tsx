@@ -354,7 +354,7 @@ export default function PortfolioBacktester({ assets }: PortfolioBacktesterProps
       {/* Main Charts Block */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
         {/* Cumulative performance chart */}
-        <div className="xl:col-span-8 bg-black/25 border border-white/5 p-4 rounded-xl space-y-3">
+        <div className="xl:col-span-12 bg-black/25 border border-white/5 p-4 rounded-xl space-y-3">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <div>
               <h5 className="text-[11px] font-bold text-white uppercase tracking-wider font-mono">
@@ -371,12 +371,12 @@ export default function PortfolioBacktester({ assets }: PortfolioBacktesterProps
           </div>
 
           {loading ? (
-            <div className="h-[280px] flex flex-col items-center justify-center gap-2">
+            <div className="h-[420px] flex flex-col items-center justify-center gap-2">
               <RefreshCw className="w-8 h-8 text-yellow-500 animate-spin" />
               <span className="text-xs text-white/40 font-mono">Fetching historical curves & compiling aligned weights...</span>
             </div>
           ) : results ? (
-            <div className="h-[280px] w-full text-[10px]">
+            <div className="h-[420px] w-full text-[10px]">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
@@ -434,14 +434,14 @@ export default function PortfolioBacktester({ assets }: PortfolioBacktesterProps
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-[280px] flex items-center justify-center text-xs text-white/30 italic">
+            <div className="h-[420px] flex items-center justify-center text-xs text-white/30 italic">
               Run simulator sandbox to render comparative graphs
             </div>
           )}
         </div>
 
         {/* Drawdowns / Pain Area Chart */}
-        <div className="xl:col-span-4 bg-black/25 border border-white/5 p-4 rounded-xl space-y-3">
+        <div className="xl:col-span-12 bg-black/25 border border-white/5 p-4 rounded-xl space-y-3">
           <div>
             <h5 className="text-[11px] font-bold text-rose-500 uppercase tracking-wider font-mono">
               Underwater Drawdown Profile
@@ -450,11 +450,11 @@ export default function PortfolioBacktester({ assets }: PortfolioBacktesterProps
           </div>
 
           {loading ? (
-            <div className="h-[280px] flex items-center justify-center">
+            <div className="h-[220px] flex items-center justify-center">
               <RefreshCw className="w-6 h-6 text-rose-500 animate-spin" />
             </div>
           ) : results ? (
-            <div className="h-[280px] w-full text-[10px]">
+            <div className="h-[220px] w-full text-[10px]">
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: -25, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
@@ -491,7 +491,7 @@ export default function PortfolioBacktester({ assets }: PortfolioBacktesterProps
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="h-[280px] flex items-center justify-center text-xs text-white/30 italic">
+            <div className="h-[220px] flex items-center justify-center text-xs text-white/30 italic">
               Run simulator sandbox to view drawdown profiles
             </div>
           )}

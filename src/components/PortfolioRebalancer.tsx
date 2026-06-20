@@ -493,7 +493,7 @@ export default function PortfolioRebalancer({
                   {/* Dynamic holdings inputs */}
                   <td className="p-3 text-right">
                     {inputMode === "value" ? (
-                      <div className="inline-flex items-center gap-1.5 bg-black/40 border border-white/10 rounded px-2 py-1 max-w-[110px]">
+                      <div className="inline-flex items-center gap-1.5 bg-black/40 border border-white/10 rounded px-2 py-1 max-w-[150px] w-full">
                         <span className="text-[10px] text-white/30">$</span>
                         <input
                           type="number"
@@ -503,7 +503,7 @@ export default function PortfolioRebalancer({
                         />
                       </div>
                     ) : (
-                      <div className="inline-flex items-center gap-1.5 bg-black/40 border border-white/10 rounded px-2 py-1 max-w-[110px]">
+                      <div className="inline-flex items-center gap-1.5 bg-black/40 border border-white/10 rounded px-2 py-1 max-w-[150px] w-full">
                         <input
                           type="number"
                           step="any"

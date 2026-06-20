@@ -157,7 +157,7 @@ export default function App() {
       
       {/* Primary Workspace Nav Bar Header */}
       <header className="border-b border-white/10 bg-[#0a0a0a] sticky top-0 z-50 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row justify-between items-center gap-4">
           
           {/* Logo Brand Title with "Elegant Dark" aesthetics */}
           <div className="flex items-center gap-8">
@@ -197,7 +197,7 @@ export default function App() {
       </header>
 
       {/* Main Core Dashboard Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         
         {/* Navigation Tabs bar with custom Dark accents */}
         <div className="flex flex-wrap gap-1 bg-[#0a0a0a] p-1 border border-white/10 rounded-xl max-w-full overflow-x-auto scrollbar-none shadow-sm print:hidden">
@@ -309,7 +309,11 @@ export default function App() {
         {/* Main 2-column grid layout with workspace dashboard sidebar */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start print:block">
           {/* Main workspace section */}
-          <div className="lg:col-span-8 xl:col-span-9 space-y-6 print:col-span-12 print:w-full">
+          <div className={`${
+            activeTab === "portfolio" || activeTab === "csvworkspace"
+              ? "lg:col-span-12"
+              : "lg:col-span-8 xl:col-span-9"
+          } space-y-6 print:col-span-12 print:w-full`}>
             {/* Tab Modules Content Panels */}
             <div className="transition-all duration-200">
               {activeTab === "greeks" && <BlackScholesModel />}
@@ -336,24 +340,26 @@ export default function App() {
           </div>
 
           {/* Persistent Sidebar tracker panel */}
-          <div className="lg:col-span-4 xl:col-span-3 space-y-6 print:hidden">
-            <LearningProgress
-              completedFormulas={completedFormulas}
-              acedQuizzes={acedQuizzes}
-              onToggleFormula={handleToggleFormula}
-              onNavigateToFormula={handleNavigateToFormula}
-              onNavigateToQuiz={handleNavigateToQuiz}
-              onResetProgress={handleResetProgress}
-            />
-            <QuantDigest />
-          </div>
+          {activeTab !== "portfolio" && activeTab !== "csvworkspace" && (
+            <div className="lg:col-span-4 xl:col-span-3 space-y-6 print:hidden">
+              <LearningProgress
+                completedFormulas={completedFormulas}
+                acedQuizzes={acedQuizzes}
+                onToggleFormula={handleToggleFormula}
+                onNavigateToFormula={handleNavigateToFormula}
+                onNavigateToQuiz={handleNavigateToQuiz}
+                onResetProgress={handleResetProgress}
+              />
+              <QuantDigest />
+            </div>
+          )}
         </div>
 
       </main>
 
       {/* Elegant Dark Status Footer */}
       <footer className="bg-[#0a0a0a] border-t border-white/10 py-5 text-[10px] font-mono text-white/40 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="flex flex-wrap gap-6 justify-center md:justify-start">
             <span>MEM: 2.4GB/16GB</span>
             <span className="text-emerald-500 font-bold">API: CONNECTED</span>

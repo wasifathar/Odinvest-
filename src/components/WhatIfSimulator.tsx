@@ -488,33 +488,33 @@ export default function WhatIfSimulator({
                     </div>
 
                     {/* Custom numeric cash trade */}
-                    <div className="flex items-center border border-white/5 bg-black/40 rounded-lg p-1 max-w-[190px]">
+                    <div className="flex items-center border border-white/5 bg-black/40 rounded-lg p-1 max-w-[270px] w-full">
                       <span className="text-white/20 text-[10px] font-mono px-1 font-bold">$</span>
                       <input
                         type="number"
                         placeholder="Amt..."
                         value={directInput}
                         onChange={(e) => setManualTradeAmounts(prev => ({ ...prev, [asset.id]: e.target.value }))}
-                        className="bg-transparent border-0 outline-none w-16 p-0 text-white/80 font-mono text-[10px] focus:ring-0 leading-tight placeholder-white/25"
+                        className="bg-transparent border-0 outline-none w-24 p-0 text-white/80 font-mono text-[10px] focus:ring-0 leading-tight placeholder-white/25"
                       />
                       <button
                         type="button"
                         onClick={() => handleManualTradeSubmit(asset.id, true)}
-                        className="text-[9px] font-mono uppercase bg-emerald-500 text-black px-1.5 py-0.5 rounded font-bold cursor-pointer hover:bg-emerald-400 select-none mr-0.5"
+                        className="text-[9px] font-mono uppercase bg-emerald-500 text-black px-2 py-0.5 rounded font-bold cursor-pointer hover:bg-emerald-400 select-none mr-1"
                       >
                         Buy
                       </button>
                       <button
                         type="button"
                         onClick={() => handleManualTradeSubmit(asset.id, false)}
-                        className="text-[9px] font-mono uppercase bg-rose-500 text-white px-1.5 py-0.5 rounded font-bold cursor-pointer hover:bg-rose-600 select-none"
+                        className="text-[9px] font-mono uppercase bg-rose-500 text-white px-2 py-0.5 rounded font-bold cursor-pointer hover:bg-rose-600 select-none"
                       >
                         Sell
                       </button>
                     </div>
 
                     {/* Size Slider Tool */}
-                    <div className="flex flex-col gap-1 mt-1.5 max-w-[190px]">
+                    <div className="flex flex-col gap-1 mt-1.5 max-w-[270px] w-full">
                       <div className="flex justify-between items-center text-[9px] font-mono text-white/35">
                         <span>SLIDE HOLDING SIZE</span>
                         <span className="text-cyan-400/80 font-semibold">{((asset.simulatedValue / targetPortfolioValue) * 100).toFixed(0)}% weight</span>
