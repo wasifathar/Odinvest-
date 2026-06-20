@@ -291,7 +291,8 @@ export default function PortfolioStressTest({ assets }: PortfolioStressTestProps
         shockYield: shockCoeff * 100,
         originalVol: originalVol * 100,
         stressedVol: stressedVol * 100,
-        volSpikePct: (volMultiplier - 1) * 100
+        volSpikePct: (volMultiplier - 1) * 100,
+        volMultiplier
       };
     });
   }, [assetDetails, activeScenario]);
