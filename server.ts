@@ -682,6 +682,22 @@ async function startServer() {
         return;
       }
 
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        res.json({
+          text: `🚀 **ODINVEST AI Desktop — Upcoming AI Advisory Feature**
+
+The real-time AI Quantitative Advisory engine is currently running in **Offline Sandbox Preview Mode**. 
+
+To activate live conversational quantitative modeling, option strategy synthesis, and Python finite-difference code generation:
+1. Provide a valid **\`GEMINI_API_KEY\`** in your application environment variables or secrets dashboard.
+2. Restart the deployment.
+
+Meanwhile, the full analytical suites—including our Mean-Variance MPT Optimizer, 3D Volatility Surfaces, Monte Carlo simulations, and Portfolio backtesters—are fully calculated client-side and completely operational! Feel free to run model inputs across any of those systems.`
+        });
+        return;
+      }
+
       const ai = getGeminiClient();
 
       // Transform incoming history into the form expected by the multi-turn SDK
@@ -728,6 +744,10 @@ async function startServer() {
     }
 
     try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        throw new Error("No API key configured. Utilizing default academic dispatch.");
+      }
       const ai = getGeminiClient();
       
       const response = await ai.models.generateContent({

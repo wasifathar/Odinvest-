@@ -832,8 +832,10 @@ export default function PortfolioOptimizer() {
         </div>
       </div>
 
-      {/* Portfolio Config (Left Half) */}
-      <div className="lg:col-span-6 bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col justify-between">
+      {/* Left Column: Asset configuration and Inputs */}
+      <div className="lg:col-span-6 space-y-6">
+        {/* Portfolio Config */}
+        <div className="bg-[#0f0f0f] border border-white/10 rounded-xl p-5 flex flex-col justify-between h-full" id="portfolio-asset-config-card">
         <div className="space-y-5">
           <div className="flex justify-between items-start gap-4">
             <div className="space-y-1">
@@ -956,8 +958,9 @@ export default function PortfolioOptimizer() {
             ))}
           </div>
         </div>
+      </div>
 
-        {/* Informative Diversification block */}
+      {/* Informative Diversification block */}
         <div className="mt-6 p-3.5 bg-[#050505] rounded-xl border border-white/10 flex items-start gap-2.5">
           <Info className="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" />
           <p className="text-[10px] text-white/40 leading-relaxed font-sans">
@@ -1180,64 +1183,72 @@ export default function PortfolioOptimizer() {
               <span className="w-2 px-1 bg-white/5 h-2.5 rounded-sm border border-white/5"></span>
               <span>Lower Sharpe Area</span>
             </div>
-          </div>
-        </div>
+                 </div>
+      </div>
 
-        {/* Portfolio Dashboard (Responsive Pie Chart Weight Distribution) */}
+      {/* LOWER COMPREHENSIVE ANALYTICS RIDGE: EXPANSIVE SPACING FOR HEAVY CHARTS */}
+      {/* 1. Complete Allocation Dashboard Share Pie and stats (Full Width) */}
+      <div className="lg:col-span-12" id="expanded-mpt-dashboard">
         <PortfolioDashboard
           assets={assets}
           normalizedAssets={normalizedAssets}
           currentStats={currentStats}
           mptData={mptData}
         />
+      </div>
 
-        {/* Live 'What-If' Trade and Sizing Simulator */}
+      {/* 2. Sizing and What-If Simulator with rebalancer side-by-side (Perfect visual balance) */}
+      <div className="lg:col-span-6 h-full" id="expanded-mpt-what-if">
         <WhatIfSimulator
           assets={assets}
           currentStats={currentStats}
           onApplySimulatedWeights={handleApplySimulatedWeights}
         />
+      </div>
 
-        {/* Portfolio Heatmap Visualization (Euler systematic volatility contribution) */}
-        <PortfolioHeatmap assets={assets} />
-
-        {/* Live D3.js Asset Correlation Heatmap */}
-        <CorrelationHeatmap 
-          assets={assets} 
-          onCorrelationChange={() => setCorrelationTrigger((prev) => prev + 1)} 
-        />
-
-        {/* Live Portfolio Historical Backtester */}
-        <PortfolioBacktester assets={assets} />
-
-        {/* Live Portfolio Performance Attribution (Alpha/Beta analysis) */}
-        <PortfolioPerformanceAttribution 
-          assets={assets} 
-          normalizedAssets={normalizedAssets} 
-        />
-
-        {/* Suggested Trades & Target Allocation Rebalancing Tool */}
+      <div className="lg:col-span-6 h-full" id="expanded-mpt-rebalancer">
         <PortfolioRebalancer 
           assets={assets} 
           normalizedAssets={normalizedAssets}
           optimizedWeights={mptData.maxSharpePoint?.weights || null}
         />
+      </div>
 
-        {/* Dynamic Value at Risk (VaR) & Conditional Value at Risk (CVaR) Analysis */}
-        <PortfolioRiskMetrics
-          assets={assets}
-          currentStats={currentStats}
-          optimizedStats={mptData.maxSharpePoint || null}
+      {/* 3. Systematic Volatility contributions & Correlation Matrix side-by-side (Perfect pairing at lg:col-span-6 each) */}
+      <div className="lg:col-span-6 h-full" id="expanded-mpt-heatmap">
+        <PortfolioHeatmap assets={assets} />
+      </div>
+
+      <div className="lg:col-span-6 h-full" id="expanded-correlation-heatmap">
+        <CorrelationHeatmap 
+          assets={assets} 
+          onCorrelationChange={() => setCorrelationTrigger((prev) => prev + 1)} 
         />
+      </div>
 
-        {/* Portfolio Extreme Market Shocks Stress Test Simulator */}
+      {/* 4. High resolution, time-series historical backtester (Widescreen lg:col-span-12) */}
+      <div className="lg:col-span-12" id="expanded-mpt-backtester">
+        <PortfolioBacktester assets={assets} />
+      </div>
+
+      {/* 5. Complete Performance Attribution Alpha/Beta workspace (Widescreen lg:col-span-12) */}
+      <div className="lg:col-span-12" id="expanded-performance-attribution">
+        <PortfolioPerformanceAttribution 
+          assets={assets} 
+          normalizedAssets={normalizedAssets} 
+        />
+      </div>
+
+      {/* 6. Tail Risk Stress Test Simulator & Optimized Targets side-by-side (lg:col-span-6 each) */}
+      <div className="lg:col-span-6 h-full" id="expanded-mpt-stress-test">
         <PortfolioStressTest assets={assets} />
+      </div>
 
-        {/* Optimized Weights & Export */}
-        <div className="bg-[#0f0f0f] border border-white/10 p-5 rounded-xl space-y-4">
+      <div className="lg:col-span-6 h-full" id="expanded-mpt-optimized-weights">
+        <div className="bg-[#0f0f0f] border border-white/10 p-5 rounded-xl space-y-4 h-full">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
             <div className="space-y-1">
-              <h4 className="text-xs font-semibold text-white/70 uppercase tracking-widest flex items-center gap-1.5">
+              <h4 className="text-xs font-semibold text-white/70 uppercase tracking-widest flex items-center gap-1.5 font-mono">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
                 Optimized Weights vs Current Settings
               </h4>
@@ -1245,10 +1256,10 @@ export default function PortfolioOptimizer() {
             </div>
             <button
               onClick={handleExportCSV}
-              className="px-3.5 py-2 text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-black rounded-lg flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer shadow-md self-start sm:self-auto font-mono uppercase"
+              className="px-3.5 py-2 text-xs font-semibold bg-[#1a1a1a] hover:bg-[#252525] hover:text-emerald-400 text-white/80 rounded-lg flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/15 shadow-md self-start sm:self-auto font-mono uppercase"
               title="Export weights and statistics comparison to a standard CSV spreadsheet format"
             >
-              <Download className="w-4 h-4 text-black" />
+              <Download className="w-4 h-4" />
               Export CSV
             </button>
           </div>
@@ -1300,7 +1311,16 @@ export default function PortfolioOptimizer() {
           </div>
         </div>
       </div>
-    </div>
+
+      {/* 7. Extensive Parametric Downside statistics VaR & CVaR risk table (Widescreen lg:col-span-12) */}
+      <div className="lg:col-span-12 font-sans" id="expanded-risk-metrics">
+        <PortfolioRiskMetrics
+          assets={assets}
+          currentStats={currentStats}
+          optimizedStats={mptData.maxSharpePoint || null}
+        />
+      </div>
+    </div>  </div>
 
     {/* ------------------ PRINT-ONLY COMPREHENSIVE REPORT ------------------ */}
     <div className="hidden print:block bg-white text-slate-900 p-8 font-sans w-full max-w-4xl mx-auto leading-relaxed" id="portfolio-optimizer-print-report">
