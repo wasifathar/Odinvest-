@@ -1,5 +1,6 @@
 import express from "express";
 import path from "path";
+import fs from "fs";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
@@ -811,14 +812,27 @@ async function startServer() {
   });
 
   // Vite middleware for development, static serve for production
-  if (process.env.NODE_ENV !== "production") {
+  let isProduction = process.env.NODE_ENV === "production" || process.env.RENDER === "true";
+
+  // Auto-heal: If NODE_ENV is not defined, verify if compiled target assets exist physically
+  if (process.env.NODE_ENV === undefined || process.env.NODE_ENV !== "production") {
+    if (fs.existsSync(path.join(process.cwd(), "dist", "index.html")) || fs.existsSync(path.join(__dirname, "index.html"))) {
+      isProduction = true;
+    }
+  }
+
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    // Highly resilient directory resolution
+    const distPath = fs.existsSync(path.join(__dirname, "index.html"))
+      ? __dirname
+      : path.join(process.cwd(), 'dist');
+
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
