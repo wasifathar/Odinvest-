@@ -1188,224 +1188,142 @@ export default function PortfolioOptimizer() {
         </div>
       </div>
 
-      {/* Sleek Bloomberg-Style Quant Sub-Tabs Bar Navigation */}
-      <div className="lg:col-span-12 border-b border-white/10 pt-4 print:hidden" id="mpt-workspace-subtabs">
-        <div className="flex flex-wrap gap-2 pb-px text-xs font-mono">
-          <button
-            onClick={() => setActiveMptSubTab("dashboard")}
-            className={`pb-3 px-4 font-bold border-b-2 transition-all cursor-pointer ${
-              activeMptSubTab === "dashboard"
-                ? "border-yellow-500 text-yellow-500 font-extrabold"
-                : "border-transparent text-white/40 hover:text-white hover:border-white/10"
-            } flex items-center gap-2`}
-          >
-            <Coins className="w-4 h-4 shrink-0" />
-            <span>Allocation Dashboard</span>
-          </button>
-          
-          <button
-            onClick={() => setActiveMptSubTab("sandbox")}
-            className={`pb-3 px-4 font-bold border-b-2 transition-all cursor-pointer ${
-              activeMptSubTab === "sandbox"
-                ? "border-yellow-500 text-yellow-500 font-extrabold"
-                : "border-transparent text-white/40 hover:text-white hover:border-white/10"
-            } flex items-center gap-2`}
-          >
-            <Compass className="w-4 h-4 shrink-0" />
-            <span>Sizing Sandbox & Rebalancing</span>
-          </button>
+      {/* COMPREHENSIVE ANALYTICS GRID: EXPANSIVE ROWS FOR HEAVY CHARTS */}
+      
+      {/* 1. Complete Allocation Dashboard Share Pie and stats (Full Width) */}
+      <div className="lg:col-span-12" id="expanded-mpt-dashboard">
+        <PortfolioDashboard
+          assets={assets}
+          normalizedAssets={normalizedAssets}
+          currentStats={currentStats}
+          mptData={mptData}
+        />
+      </div>
 
-          <button
-            onClick={() => setActiveMptSubTab("heatmaps")}
-            className={`pb-3 px-4 font-bold border-b-2 transition-all cursor-pointer ${
-              activeMptSubTab === "heatmaps"
-                ? "border-yellow-500 text-yellow-500 font-extrabold"
-                : "border-transparent text-white/40 hover:text-white hover:border-white/10"
-            } flex items-center gap-2`}
-          >
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Correlation & Risk Heatmaps</span>
-          </button>
+      {/* 2. Optimized weights with CSV download block */}
+      <div className="lg:col-span-12" id="expanded-mpt-optimized-weights">
+        <div className="bg-[#0f0f0f] border border-white/10 p-5 rounded-xl space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+            <div className="space-y-1">
+              <h4 className="text-xs font-semibold text-white/70 uppercase tracking-widest flex items-center gap-1.5 font-mono">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                Optimized Weights vs Current Settings
+              </h4>
+              <p className="text-[11px] text-white/40">Comparing statistical asset weights for the Maximum Sharpe Ratio Mix against user inputs.</p>
+            </div>
+            <button
+              onClick={handleExportCSV}
+              className="px-3.5 py-2 text-xs font-semibold bg-[#1a1a1a] hover:bg-[#252525] hover:text-emerald-400 text-white/80 rounded-lg flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/15 shadow-md self-start sm:self-auto font-mono uppercase"
+              title="Export weights and statistics comparison to a standard CSV spreadsheet format"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </button>
+          </div>
 
-          <button
-            onClick={() => setActiveMptSubTab("historical")}
-            className={`pb-3 px-4 font-bold border-b-2 transition-all cursor-pointer ${
-              activeMptSubTab === "historical"
-                ? "border-yellow-500 text-yellow-500 font-extrabold"
-                : "border-transparent text-white/40 hover:text-white hover:border-white/10"
-            } flex items-center gap-2`}
-          >
-            <Activity className="w-4 h-4 shrink-0" />
-            <span>Historical Backtester</span>
-          </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+            {assets.map((asset, idx) => {
+              const currentW = normalizedAssets[idx]?.normalizedWeight || 0;
+              const optimizedW = mptData.maxSharpePoint?.weights
+                ? mptData.maxSharpePoint.weights[idx] * 100
+                : 0;
+                
+              return (
+                <div key={`compare-${asset.id}`} className="space-y-2 bg-[#050505] border border-white/5 p-4 rounded-xl">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-bold flex items-center gap-2 text-white/90">
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: asset.color }} />
+                      {asset.name}
+                    </span>
+                  </div>
 
-          <button
-            onClick={() => setActiveMptSubTab("risk")}
-            className={`pb-3 px-4 font-bold border-b-2 transition-all cursor-pointer ${
-              activeMptSubTab === "risk"
-                ? "border-yellow-500 text-yellow-500 font-extrabold"
-                : "border-transparent text-white/40 hover:text-white hover:border-white/10"
-            } flex items-center gap-2`}
-          >
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>Stress Testing & Analytics</span>
-          </button>
+                  {/* Dual comparative progress bar */}
+                  <div className="space-y-1.5 pt-0.5">
+                    {/* Current weight bar */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[9px] uppercase font-mono text-white/35 w-12 text-left">Your Mix</span>
+                      <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full rounded-full transition-all duration-500" 
+                          style={{ width: `${currentW}%`, backgroundColor: asset.color }} 
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-white/50 w-8 text-right font-semibold">{currentW.toFixed(0)}%</span>
+                    </div>
+                    {/* Optimal Max Sharpe weight bar */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[9px] uppercase font-mono text-cyan-400 w-12 text-left font-bold" style={{ textShadow: "0 0 8px rgba(6,182,212,0.2)" }}>Optimal</span>
+                      <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
+                        <div 
+                          className="h-full rounded-full transition-all duration-500" 
+                          style={{ width: `${optimizedW}%`, backgroundColor: "#06b6d4" }} 
+                        />
+                      </div>
+                      <span className="text-[10px] font-mono text-cyan-400 w-8 text-right font-bold">{optimizedW.toFixed(0)}%</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* LOWER COMPREHENSIVE ANALYTICS GIRD: CONDITIONALLY RENDERED BY SUB-TABS */}
-      
-      {/* TAB 1: ALLOCATION DASHBOARD */}
-      {activeMptSubTab === "dashboard" && (
-        <>
-          <div className="lg:col-span-12" id="expanded-mpt-dashboard">
-            <PortfolioDashboard
-              assets={assets}
-              normalizedAssets={normalizedAssets}
-              currentStats={currentStats}
-              mptData={mptData}
-            />
-          </div>
+      {/* 3. Sizing and What-If Simulator (Full Width for perfect spatial allocation) */}
+      <div className="lg:col-span-12" id="expanded-mpt-what-if">
+        <WhatIfSimulator
+          assets={assets}
+          currentStats={currentStats}
+          onApplySimulatedWeights={handleApplySimulatedWeights}
+        />
+      </div>
 
-          <div className="lg:col-span-12 h-full" id="expanded-mpt-optimized-weights">
-            <div className="bg-[#0f0f0f] border border-white/10 p-5 rounded-xl space-y-4 h-full">
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-                <div className="space-y-1">
-                  <h4 className="text-xs font-semibold text-white/70 uppercase tracking-widest flex items-center gap-1.5 font-mono">
-                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                    Optimized Weights vs Current Settings
-                  </h4>
-                  <p className="text-[11px] text-white/40">Comparing statistical asset weights for the Maximum Sharpe Ratio Mix against user inputs.</p>
-                </div>
-                <button
-                  onClick={handleExportCSV}
-                  className="px-3.5 py-2 text-xs font-semibold bg-[#1a1a1a] hover:bg-[#252525] hover:text-emerald-400 text-white/80 rounded-lg flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer border border-white/15 shadow-md self-start sm:self-auto font-mono uppercase"
-                  title="Export weights and statistics comparison to a standard CSV spreadsheet format"
-                >
-                  <Download className="w-4 h-4" />
-                  Export CSV
-                </button>
-              </div>
+      {/* 4. Complete Slices & Cash Allocation Rebalancer (Full Width) */}
+      <div className="lg:col-span-12" id="expanded-mpt-rebalancer">
+        <PortfolioRebalancer 
+          assets={assets} 
+          normalizedAssets={normalizedAssets}
+          optimizedWeights={mptData.maxSharpePoint?.weights || null}
+        />
+      </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
-                {assets.map((asset, idx) => {
-                  const currentW = normalizedAssets[idx]?.normalizedWeight || 0;
-                  const optimizedW = mptData.maxSharpePoint?.weights
-                    ? mptData.maxSharpePoint.weights[idx] * 100
-                    : 0;
-                    
-                  return (
-                    <div key={`compare-${asset.id}`} className="space-y-2 bg-[#050505] border border-white/5 p-4 rounded-xl">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="font-bold flex items-center gap-2 text-white/90">
-                          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: asset.color }} />
-                          {asset.name}
-                        </span>
-                      </div>
+      {/* 5. Systematic Volatility contributions & Correlation Matrix (Spacious Column Grid) */}
+      <div className="lg:col-span-6" id="expanded-mpt-heatmap">
+        <PortfolioHeatmap assets={assets} />
+      </div>
 
-                      {/* Dual comparative progress bar */}
-                      <div className="space-y-1.5 pt-0.5">
-                        {/* Current weight bar */}
-                        <div className="flex items-center gap-2">
-                          <span className="text-[9px] uppercase font-mono text-white/35 w-12 text-left">Your Mix</span>
-                          <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full rounded-full transition-all duration-500" 
-                              style={{ width: `${currentW}%`, backgroundColor: asset.color }} 
-                            />
-                          </div>
-                          <span className="text-[10px] font-mono text-white/50 w-8 text-right font-semibold">{currentW.toFixed(0)}%</span>
-                        </div>
-                        {/* Optimal Max Sharpe weight bar */}
-                        <div className="flex items-center gap-2">
-                          <span className="text-[9px] uppercase font-mono text-cyan-400 w-12 text-left font-bold" style={{ textShadow: "0 0 8px rgba(6,182,212,0.2)" }}>Optimal</span>
-                          <div className="flex-1 h-1.5 bg-white/5 rounded-full overflow-hidden">
-                            <div 
-                              className="h-full rounded-full transition-all duration-500" 
-                              style={{ width: `${optimizedW}%`, backgroundColor: "#06b6d4" }} 
-                            />
-                          </div>
-                          <span className="text-[10px] font-mono text-cyan-400 w-8 text-right font-bold">{optimizedW.toFixed(0)}%</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </>
-      )}
+      <div className="lg:col-span-6" id="expanded-correlation-heatmap">
+        <CorrelationHeatmap 
+          assets={assets} 
+          onCorrelationChange={() => setCorrelationTrigger((prev) => prev + 1)} 
+        />
+      </div>
 
-      {/* TAB 2: SIZING SANDBOX & REBALANCING */}
-      {activeMptSubTab === "sandbox" && (
-        <>
-          <div className="lg:col-span-12" id="expanded-mpt-what-if">
-            <WhatIfSimulator
-              assets={assets}
-              currentStats={currentStats}
-              onApplySimulatedWeights={handleApplySimulatedWeights}
-            />
-          </div>
+      {/* 6. High resolution, time-series historical backtester (Widescreen lg:col-span-12) */}
+      <div className="lg:col-span-12" id="expanded-mpt-backtester">
+        <PortfolioBacktester assets={assets} />
+      </div>
 
-          <div className="lg:col-span-12" id="expanded-mpt-rebalancer">
-            <PortfolioRebalancer 
-              assets={assets} 
-              normalizedAssets={normalizedAssets}
-              optimizedWeights={mptData.maxSharpePoint?.weights || null}
-            />
-          </div>
-        </>
-      )}
+      {/* 7. Complete Performance Attribution Alpha/Beta workspace (Widescreen lg:col-span-12) */}
+      <div className="lg:col-span-12" id="expanded-performance-attribution">
+        <PortfolioPerformanceAttribution 
+          assets={assets} 
+          normalizedAssets={normalizedAssets} 
+        />
+      </div>
 
-      {/* TAB 3: RISK & CORRELATION HEATMAPS */}
-      {activeMptSubTab === "heatmaps" && (
-        <>
-          <div className="lg:col-span-12" id="expanded-mpt-heatmap">
-            <PortfolioHeatmap assets={assets} />
-          </div>
+      {/* 8. Tail Risk Stress Test Simulator & Extended Parametric downside statistics VaR/CVaR */}
+      <div className="lg:col-span-6" id="expanded-mpt-stress-test">
+        <PortfolioStressTest assets={assets} />
+      </div>
 
-          <div className="lg:col-span-12" id="expanded-correlation-heatmap">
-            <CorrelationHeatmap 
-              assets={assets} 
-              onCorrelationChange={() => setCorrelationTrigger((prev) => prev + 1)} 
-            />
-          </div>
-        </>
-      )}
-
-      {/* TAB 4: HISTORICAL BACKTESTER */}
-      {activeMptSubTab === "historical" && (
-        <>
-          <div className="lg:col-span-12" id="expanded-mpt-backtester">
-            <PortfolioBacktester assets={assets} />
-          </div>
-
-          <div className="lg:col-span-12" id="expanded-performance-attribution">
-            <PortfolioPerformanceAttribution 
-              assets={assets} 
-              normalizedAssets={normalizedAssets} 
-            />
-          </div>
-        </>
-      )}
-
-      {/* TAB 5: RISK & STRESS TESTING */}
-      {activeMptSubTab === "risk" && (
-        <>
-          <div className="lg:col-span-12 font-sans" id="expanded-risk-metrics">
-            <PortfolioRiskMetrics
-              assets={assets}
-              currentStats={currentStats}
-              optimizedStats={mptData.maxSharpePoint || null}
-            />
-          </div>
-
-          <div className="lg:col-span-12" id="expanded-mpt-stress-test">
-            <PortfolioStressTest assets={assets} />
-          </div>
-        </>
-      )}
+      <div className="lg:col-span-6 font-sans" id="expanded-risk-metrics">
+        <PortfolioRiskMetrics
+          assets={assets}
+          currentStats={currentStats}
+          optimizedStats={mptData.maxSharpePoint || null}
+        />
+      </div>
     </div>
 
     {/* ------------------ PRINT-ONLY COMPREHENSIVE REPORT ------------------ */}
