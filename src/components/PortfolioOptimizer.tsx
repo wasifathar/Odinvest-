@@ -1183,7 +1183,8 @@ export default function PortfolioOptimizer() {
               <span className="w-2 px-1 bg-white/5 h-2.5 rounded-sm border border-white/5"></span>
               <span>Lower Sharpe Area</span>
             </div>
-                 </div>
+          </div>
+        </div>
       </div>
 
       {/* LOWER COMPREHENSIVE ANALYTICS RIDGE: EXPANSIVE SPACING FOR HEAVY CHARTS */}
@@ -1320,7 +1321,7 @@ export default function PortfolioOptimizer() {
           optimizedStats={mptData.maxSharpePoint || null}
         />
       </div>
-    </div>  </div>
+    </div>
 
     {/* ------------------ PRINT-ONLY COMPREHENSIVE REPORT ------------------ */}
     <div className="hidden print:block bg-white text-slate-900 p-8 font-sans w-full max-w-4xl mx-auto leading-relaxed" id="portfolio-optimizer-print-report">
