@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ODINVEST</string>
+    <string name="title_activity_main">ODINVEST</string>
+    <string name="package_name">com.odinvest.app</string>
+    <string name="custom_url_scheme">com.odinvest.app</string>
+</resources>
