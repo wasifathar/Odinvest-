@@ -15,7 +15,10 @@ import {
   Layers,
   GraduationCap,
   Keyboard,
-  Database
+  Database,
+  Info,
+  ShieldAlert,
+  X
 } from "lucide-react";
 import BlackScholesModel from "./components/BlackScholesModel";
 import MonteCarloSimulation from "./components/MonteCarloSimulation";
@@ -35,6 +38,21 @@ type WorkoutTab = "greeks" | "montecarlo" | "portfolio" | "termstructure" | "che
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkoutTab>("greeks");
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("odinvest_show_welcome");
+      return saved !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  const handleDismissOnboarding = () => {
+    setShowOnboarding(false);
+    try {
+      localStorage.setItem("odinvest_show_welcome", "false");
+    } catch {}
+  };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -184,6 +202,18 @@ export default function App() {
               <Keyboard className="w-3.5 h-3.5" />
               <span>Shortcuts [Alt+K]</span>
             </button>
+            <button
+              onClick={() => setShowOnboarding(prev => !prev)}
+              className={`text-[10px] border px-2.5 py-1 rounded font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer ${
+                showOnboarding 
+                  ? "bg-emerald-500/20 border-emerald-500/55 text-emerald-300"
+                  : "bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/25 text-emerald-400"
+              }`}
+              title="Toggle Interactive User Onboarding Guide"
+            >
+              <Info className="w-3.5 h-3.5" />
+              <span>{showOnboarding ? "Hide Guide" : "Show Guide"}</span>
+            </button>
             <span className="bg-white/5 border border-white/5 px-2.5 py-1 rounded text-[10px]">
               Market Rate (R_f): <span className="text-emerald-400 font-bold">5.0%</span>
             </span>
@@ -199,6 +229,152 @@ export default function App() {
       {/* Main Core Dashboard Layout */}
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         
+        {/* Onboarding Welcome Section */}
+        {showOnboarding && (
+          <div className="bg-[#0b0c10] border border-emerald-500/15 rounded-xl p-5 md:p-6 space-y-4 shadow-xl relative overflow-hidden text-left" id="user-onboarding-welcome">
+            {/* Visual glow backdrop for modern tech look */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full filter blur-3xl pointer-events-none"></div>
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-cyan-500/5 rounded-full filter blur-3xl pointer-events-none"></div>
+            
+            <div className="flex items-start justify-between gap-4 relative z-10">
+              <div className="space-y-1.5 max-w-4xl">
+                <div className="flex items-center gap-2">
+                  <span className="text-[9px] font-mono font-bold tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded-full uppercase">
+                    Welcome to ODINVEST Workspace
+                  </span>
+                  <span className="text-[9px] font-mono text-white/30 hidden sm:inline">| Empirical Derivatives & Sandbox</span>
+                </div>
+                
+                <h2 className="text-xl md:text-2xl font-bold text-white tracking-tight">
+                  Quantitative Modeling & Risk Engine
+                </h2>
+                
+                {/* REQUIRED One-line value proposition */}
+                <p className="text-sm text-zinc-200 font-medium leading-relaxed">
+                  Analyze investment opportunities with quantitative signals, portfolio tools, and market research dashboards.
+                </p>
+                
+                {/* Who is it for details */}
+                <p className="text-xs text-zinc-400 leading-relaxed max-w-3xl font-normal text-zinc-400">
+                  Designed for derivatives traders, portfolio managers, and quantitative finance students. Interact with option sensitivity models, simulate asset pathways, build Markowitz efficient asset frontiers, and explore interest rate Spot/Forward yield structures.
+                </p>
+              </div>
+              
+              <button 
+                onClick={handleDismissOnboarding}
+                className="p-1 px-1.5 hover:bg-white/5 border border-white/0 hover:border-white/10 rounded-lg text-white/40 hover:text-white transition cursor-pointer"
+                title="Dismiss Onboarding Guide"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            
+            {/* Guided Path entry points / Call To Actions */}
+            <div className="pt-2 space-y-3 relative z-10">
+              <span className="block text-[10.5px] font-mono font-bold text-zinc-300 uppercase tracking-wider">
+                What should I click first? Select a guided analytical path:
+              </span>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                
+                {/* Path 1 */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("greeks")}
+                  className={`p-3 text-left rounded-lg border transition-all duration-200 active:scale-98 group cursor-pointer ${
+                    activeTab === "greeks"
+                      ? "bg-emerald-500/15 border-emerald-500/40 text-white shadow-lg"
+                      : "bg-[#050505]/60 hover:bg-white/[0.02] border-white/5 hover:border-emerald-500/20 text-zinc-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1 rounded bg-emerald-500/10 text-emerald-400">
+                      <TrendingUp className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-bold font-mono tracking-tight group-hover:text-emerald-400 transition-colors">1. Analyze Option Greeks</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 font-sans leading-normal">
+                    Assess risk sensitivities (Delta, Gamma, Vega, Theta) via the classic **Black-Scholes-Merton model** and live option chains.
+                  </p>
+                </button>
+
+                {/* Path 2 */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("montecarlo")}
+                  className={`p-3 text-left rounded-lg border transition-all duration-200 active:scale-98 group cursor-pointer ${
+                    activeTab === "montecarlo"
+                      ? "bg-cyan-500/15 border-cyan-500/40 text-white shadow-lg"
+                      : "bg-[#050505]/60 hover:bg-white/[0.02] border-white/5 hover:border-cyan-500/20 text-zinc-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1 rounded bg-cyan-500/10 text-cyan-400">
+                      <LineChart className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-bold font-mono tracking-tight group-hover:text-cyan-400 transition-colors">2. Sim Price Pathways</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 font-sans leading-normal">
+                    Generate multi-scenario pathways using mathematical **Geometric Brownian Motion (GBM)** models and empirical distribution cones.
+                  </p>
+                </button>
+
+                {/* Path 3 */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("portfolio")}
+                  className={`p-3 text-left rounded-lg border transition-all duration-200 active:scale-98 group cursor-pointer ${
+                    activeTab === "portfolio"
+                      ? "bg-yellow-500/15 border-yellow-500/40 text-white shadow-lg"
+                      : "bg-[#050505]/60 hover:bg-white/[0.02] border-white/5 hover:border-yellow-500/20 text-zinc-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1 rounded bg-yellow-500/10 text-yellow-500">
+                      <Coins className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-bold font-mono tracking-tight group-hover:text-yellow-500 transition-colors">3. Optimize Portfolio</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 font-sans leading-normal">
+                    Construct optimal asset allocations along the **Markowitz Efficient Frontier** to achieve the highest possible Sharpe Ratio.
+                  </p>
+                </button>
+
+                {/* Path 4 (Try Sample Portfolio / Sandbox) */}
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("csvworkspace")}
+                  className={`p-3 text-left rounded-lg border transition-all duration-200 active:scale-98 group cursor-pointer ${
+                    activeTab === "csvworkspace"
+                      ? "bg-purple-500/15 border-purple-500/40 text-white shadow-lg"
+                      : "bg-[#050505]/60 hover:bg-white/[0.02] border-white/5 hover:border-purple-500/20 text-zinc-300"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="p-1 rounded bg-purple-500/10 text-purple-400">
+                      <Database className="w-3.5 h-3.5" />
+                    </div>
+                    <span className="text-xs font-bold font-mono tracking-tight group-hover:text-purple-400 transition-colors">4. Try Sample Portfolio</span>
+                  </div>
+                  <p className="text-[10px] text-zinc-400 font-sans leading-normal">
+                    Go to the **CSV Workspace** and click **&quot;Or Start with Sandbox Table&quot;** to play with demo spreadsheets instantly!
+                  </p>
+                </button>
+
+              </div>
+            </div>
+
+            {/* TRUST AND RISK LANGUAGE (REQUIRED) */}
+            <div className="pt-2.5 border-t border-white/5 flex items-start gap-2 text-[10px] text-zinc-500 font-sans max-w-4xl leading-normal">
+              <ShieldAlert className="w-4 h-4 text-zinc-500/70 shrink-0 mt-0.5" />
+              <p>
+                <strong>Educational &amp; Mathematical Research Disclaimer:</strong> Calculations, simulations, and portfolio models presented in the ODINVEST platform are designed solely for theoretical analysis, research evaluation, and mathematical training purposes. Quantitative metrics do not represent real-time guaranteed trades or personal financial advice. Asset coefficients may be delayed or idealized. All trading and investments involve material risks, including potential total loss of capital.
+              </p>
+            </div>
+            
+          </div>
+        )}
+
         {/* Navigation Tabs bar with custom Dark accents */}
         <div className="flex flex-wrap gap-1 bg-[#0a0a0a] p-1 border border-white/10 rounded-xl max-w-full overflow-x-auto scrollbar-none shadow-sm print:hidden">
           {/* Option Greeks Tab */}
