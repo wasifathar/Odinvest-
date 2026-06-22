@@ -18,9 +18,7 @@ import {
   Database,
   Info,
   ShieldAlert,
-  X,
-  Sun,
-  Moon
+  X
 } from "lucide-react";
 import BlackScholesModel from "./components/BlackScholesModel";
 import MonteCarloSimulation from "./components/MonteCarloSimulation";
@@ -40,23 +38,6 @@ type WorkoutTab = "greeks" | "montecarlo" | "portfolio" | "termstructure" | "che
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkoutTab>("greeks");
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    try {
-      const saved = localStorage.getItem("odinvest_theme");
-      return (saved as "dark" | "light") || "dark";
-    } catch {
-      return "dark";
-    }
-  });
-
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    try {
-      localStorage.setItem("odinvest_theme", nextTheme);
-    } catch {}
-  };
-
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem("odinvest_show_welcome");
@@ -190,7 +171,7 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen ${theme === "light" ? "light-mode" : ""} bg-[#050505] text-[#e5e5e5] flex flex-col justify-between selection:bg-emerald-500 selection:text-black font-sans antialiased`} id="quant-finance-app-root">
+    <div className="min-h-screen bg-[#050505] text-[#e5e5e5] flex flex-col justify-between selection:bg-emerald-500 selection:text-black font-sans antialiased" id="quant-finance-app-root">
       
       {/* Primary Workspace Nav Bar Header */}
       <header className="border-b border-white/10 bg-[#0a0a0a] sticky top-0 z-50 print:hidden">
@@ -213,18 +194,6 @@ export default function App() {
 
           {/* Practical reference widgets */}
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-white/60">
-            <button
-              onClick={toggleTheme}
-              className={`text-[10px] border px-2.5 py-1 rounded font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer ${
-                theme === "dark"
-                  ? "bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/25 text-amber-400"
-                  : "bg-indigo-500/10 hover:bg-indigo-500/20 border-indigo-550/25 text-[#4f46e5]"
-              }`}
-              title="Toggle Day/Night Mode (Light / Dark Theme)"
-            >
-              {theme === "dark" ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{theme === "dark" ? "Day Mode" : "Night Mode"}</span>
-            </button>
             <button
               onClick={() => setIsShortcutsOpen(true)}
               className="text-[10px] bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 hover:border-cyan-500/40 text-cyan-400 px-2.5 py-1 rounded font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer"
