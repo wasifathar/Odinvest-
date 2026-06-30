@@ -37,7 +37,7 @@ ODINVEST provides asset managers, financial modelers, and quantitative analysts 
 - **Security & Sandboxing:** Input parameter filtering constraints, strict whitelists on historical query parameters, and server-side secret proxying keeping environment credentials fully confidential from client browsers.
 - **Local Persistence:** Progress records, tactical transaction logs, and formulas achievements are stored locally in the workspace partition using secure local storage engines.
 
-- ## License
+## License
 
 This project is licensed under the MIT License. See the [LICENSE](./LICENSE) file for details.
 
